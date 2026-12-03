@@ -2304,7 +2304,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 980;" src="images/cabernet-bottle.png"
                alt="Warm Springs Cellar 2021 Cabernet Sauvignon, Wolf Run Vineyard" loading="lazy">
-          <span class="wine-price">$75</span>
+          <span class="wine-price" data-wine="cabernet">$75</span>
         </div>
         <div class="wine-vintage">2021</div>
         <h3 class="wine-name">Cabernet Sauvignon</h3>
@@ -2321,7 +2321,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 980;" src="images/malbec-bottle.png"
                alt="Warm Springs Cellar 2023 Malbec, Running Rabbit Ranch" loading="lazy">
-          <span class="wine-price">$55</span>
+          <span class="wine-price" data-wine="malbec">$55</span>
         </div>
         <div class="wine-vintage">2023</div>
         <h3 class="wine-name">Malbec</h3>
@@ -2338,7 +2338,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 958;" src="images/pinot-bottle.png"
                alt="Warm Springs Cellar 2023 Pinot Noir, Four Palms Vineyard" loading="lazy">
-          <span class="wine-price">$60</span>
+          <span class="wine-price" data-wine="pinot">$60</span>
         </div>
         <div class="wine-vintage">2023</div>
         <h3 class="wine-name">Pinot Noir</h3>
@@ -2355,7 +2355,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 980;" src="images/sangiovese-bottle.png"
                alt="Warm Springs Cellar 2023 Sangiovese, Alpicella Vineyard" loading="lazy">
-          <span class="wine-price">$52</span>
+          <span class="wine-price" data-wine="sangiovese">$52</span>
         </div>
         <div class="wine-vintage">2023</div>
         <h3 class="wine-name">Sangiovese</h3>
@@ -2372,7 +2372,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 980;" src="images/zinfandel-bottle.png"
                alt="Warm Springs Cellar 2024 Zinfandel, Los Chamizal Vineyard, Block 7" loading="lazy">
-          <span class="wine-price">$52</span>
+          <span class="wine-price" data-wine="zinfandel">$52</span>
         </div>
         <div class="wine-vintage">2024</div>
         <h3 class="wine-name">Zinfandel</h3>
@@ -2389,7 +2389,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 1082;" src="images/sauvignon-blanc-bottle.png"
                alt="Warm Springs Cellar 2026 Sauvignon Blanc, Peterson Vineyard" loading="lazy">
-          <span class="wine-price">$36</span>
+          <span class="wine-price" data-wine="sauvignon-blanc">$36</span>
         </div>
         <div class="wine-vintage">2026</div>
         <h3 class="wine-name">Sauvignon Blanc</h3>
@@ -2402,7 +2402,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <div class="wine-stage">
           <img class="wine-bottle" style="--h: 1106;" src="images/rose-bottle.png"
                alt="Warm Springs Cellar 2026 Ros&eacute; Syrah, Deerfield Vineyard" loading="lazy">
-          <span class="wine-price">$34</span>
+          <span class="wine-price" data-wine="rose">$34</span>
         </div>
         <div class="wine-vintage">2026</div>
         <h3 class="wine-name">Ros&eacute; Syrah</h3>
@@ -3352,6 +3352,45 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
                 'write to wineclub@warmspringscellar.com.');
     });
   });
+})();
+
+/* The bottle prices, from the cellar desk.
+ *
+ * Each card already carries a price in its markup, and that is what a visitor
+ * sees first. This asks the club service whether it has been changed since
+ * the site was deployed and quietly replaces the figures if so, which is what
+ * lets Cecilia and Robert set a price without anybody touching this file.
+ *
+ * Deliberately silent on failure. If the service is down or slow, the page
+ * keeps the deployed figures — a price that is a few days stale is a far
+ * smaller wrong than a wine with no price under it. Nothing here moves the
+ * layout either: the span is the same width class whatever lands in it.
+ */
+(function () {
+  var tags = document.querySelectorAll('.wine-price[data-wine]');
+  if (!tags.length || !window.fetch) return;
+
+  function money(cents) {
+    if (typeof cents !== 'number' || !isFinite(cents) || cents <= 0) return null;
+    var dollars = cents / 100;
+    // Whole dollars lose the ".00", exactly as the desk prints them.
+    return '$' + (cents % 100 === 0
+      ? dollars.toLocaleString('en-US')
+      : dollars.toLocaleString('en-US', { minimumFractionDigits: 2,
+                                          maximumFractionDigits: 2 }));
+  }
+
+  fetch('/api/wine-prices', { headers: { Accept: 'application/json' } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (body) {
+      var prices = body && body.prices;
+      if (!prices) return;
+      Array.prototype.forEach.call(tags, function (tag) {
+        var text = money(prices[tag.getAttribute('data-wine')]);
+        if (text && text !== tag.textContent) tag.textContent = text;
+      });
+    })
+    .catch(function () { /* keep what the page was deployed with */ });
 })();
 </script>
 
