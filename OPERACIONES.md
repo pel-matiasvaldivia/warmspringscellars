@@ -78,6 +78,7 @@ docker compose exec api cat /srv/var/outbox/<archivo>.eml
 | **Shipments** | Los envíos, de "listo para empacar" a "entregado" |
 | **Releases** | Los despachos de temporada, y qué puede cumplir cada uno |
 | **Cellar** | Las botellas de las que el club puede disponer, y adónde fueron |
+| **Prices** | Cuánto cuesta una botella en la web; se cambia sin desplegar |
 | **Books** | QuickBooks: qué facturas ya están en los libros y qué falta |
 | **Mail** | Cómo está configurado el correo saliente, y un botón para probarlo |
 | **Campaigns** | Qué envió el mailing, y quién pidió que no se le escriba más |

@@ -31,6 +31,7 @@ from .accounting import AccountingError, build_ledger
 from .accounting import queue as ledger_queue
 from .accounting.quickbooks import new_state
 from . import campaign
+from . import shelf
 from .catalogue import catalogue
 from .config import SHIPPABLE_STATES, UNLICENSED_STATES, settings
 from .db import Database, log
@@ -185,6 +186,21 @@ def api_catalogue() -> dict:
             for t in cat.tiers
         ],
     }
+
+
+@app.get("/api/wine-prices")
+def api_wine_prices() -> dict:
+    """What a bottle costs, for the landing page to fill its cards with.
+
+    Public and unauthenticated, because it is the price on the website: it is
+    on the page already and the only thing this adds is that it is current.
+
+    Cheap on purpose — seven rows and no joins — because every visitor asks
+    for it once. If this ever stops being cheap, the page keeps the figures
+    in its own markup and simply shows those.
+    """
+    with db.connect() as con:
+        return {"currency": catalogue().currency, "prices": shelf.prices(con)}
 
 
 @app.get("/api/states")
@@ -1055,6 +1071,58 @@ def admin_generate_orders(release_id: int,
         done += (f" {len(plan.unfilled)} member(s) could not be filled and were left out"
                  " — they are listed under Plan.")
     return RedirectResponse(f"/admin/releases?done={done}", status_code=303)
+
+
+# ── what a bottle costs on the website ───────────────────────────────────
+@app.get("/admin/prices", response_class=HTMLResponse)
+def admin_prices(request: Request, actor: str = Depends(require_admin)) -> HTMLResponse:
+    with db.connect() as con:
+        wines = shelf.rows(con)
+    return admin_page(request, "prices.html", "prices", wines=wines,
+                      title="Prices")
+
+
+@app.post("/admin/prices")
+async def admin_set_prices(request: Request,
+                           actor: str = Depends(require_admin)) -> RedirectResponse:
+    """All seven at once, and all or nothing.
+
+    One form rather than a Save beside each wine, because a price list is
+    read across before it is changed: somebody puts the Cabernet up and looks
+    at what that does to the Pinot beside it. And all or nothing because a
+    half-saved list is the one state nobody can reason about — if the
+    Sangiovese is a typo, the Cabernet should not already be on the website.
+    """
+    form = await request.form()
+
+    wanted: dict[str, int] = {}
+    for slug, name, _, _ in shelf.SHELF:
+        raw = str(form.get(f"price-{slug}", "")).strip()
+        if not raw:
+            continue
+        try:
+            wanted[slug] = shelf.parse_price(raw)
+        except ValueError as exc:
+            return RedirectResponse(
+                f"/admin/prices?done=Nothing saved — {name}: {exc}", status_code=303)
+
+    if not wanted:
+        return RedirectResponse("/admin/prices?done=Nothing to save.", status_code=303)
+
+    with db.transaction() as con:
+        before = shelf.prices(con)
+        for slug, cents in wanted.items():
+            shelf.set_price(con, slug, cents, actor)
+        changed = [slug for slug, cents in wanted.items() if before[slug] != cents]
+
+    if not changed:
+        done = "Saved. Nothing was different."
+    else:
+        names = {slug: name for slug, name, _, _ in shelf.SHELF}
+        done = ("Saved: " + ", ".join(
+            f"{names[s]} {shelf.money(before[s])} → {shelf.money(wanted[s])}"
+            for s in changed) + ". The website shows it now.")
+    return RedirectResponse(f"/admin/prices?done={done}", status_code=303)
 
 
 # ── the cellar: bottles, and what a release is made of ───────────────────

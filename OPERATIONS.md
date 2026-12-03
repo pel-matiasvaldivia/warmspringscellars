@@ -75,6 +75,7 @@ docker compose exec api cat /srv/var/outbox/<file>.eml
 | **Shipments** | Shipments, from ready-to-pack to delivered |
 | **Releases** | The seasonal despatches, and what each one can actually fill |
 | **Cellar** | The bottles the club may draw on, and where they went |
+| **Prices** | What one bottle costs on the website, changed without a deployment |
 | **Books** | QuickBooks: what is filed, and what is still owed |
 | **Mail** | How outgoing mail is configured, and a button to test it |
 | **Campaigns** | What the mailing sent, and who has asked not to be written to |

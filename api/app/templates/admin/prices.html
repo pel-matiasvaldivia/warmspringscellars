@@ -1,0 +1,74 @@
+{% extends "admin/layout.html" %}
+{% block body %}
+<h1>Prices</h1>
+<p class="sub">
+  What one bottle costs on the website. Change a figure here and the page
+  shows it on the next visit &mdash; nothing has to be deployed and nobody has
+  to edit the site.
+</p>
+
+{# The one thing somebody has to understand before they type: this is the
+   shop window, not the club's own price. Said here rather than discovered
+   after a member asks why their allocation did not change. #}
+<div class="notice" style="margin:0 0 1.25rem">
+  <b>This is the price of a single bottle.</b> It is what a visitor reads
+  under each wine on the website. It is <i>not</i> what a member pays for an
+  allocation &mdash; a box is sold for one figure and that is set in the
+  club&rsquo;s catalogue, not here. Changing a bottle price does not change
+  what anybody is charged for a shipment.
+</div>
+
+<div class="card">
+  <h2>The seven wines</h2>
+  <p class="sub">
+    Dollars. Write <code>75</code> or <code>75.50</code> &mdash; the dollar
+    sign is optional. Leave one blank to keep it as it is. Saving is all or
+    nothing: if one figure will not read as a price, none of them are stored.
+  </p>
+  <form method="post" action="/admin/prices">
+    <table>
+      <tr><th>Wine</th><th>Now</th><th style="width:9rem">New price</th><th>Last changed</th></tr>
+      {% for w in wines %}
+      <tr>
+        <td>
+          {{ w.name }}
+          <div class="log">{{ w.vintage }}</div>
+        </td>
+        <td class="num">{{ w.price }}</td>
+        <td>
+          <input name="price-{{ w.slug }}" inputmode="decimal"
+                 placeholder="{{ '%.2f' | format(w.price_cents / 100) }}"
+                 aria-label="New price for {{ w.name }}">
+        </td>
+        <td class="log">
+          {% if w.set_by_hand %}
+            <time>{{ w.updated_at[:16].replace('T', ' ') }}</time>
+            {% if w.actor %}<div>{{ w.actor }}</div>{% endif %}
+          {% else %}
+            {# Worth distinguishing. An untouched row is the figure the site
+               was built with, which is a starting point somebody proposed
+               rather than a price the winery decided. #}
+            <span class="pill">never &mdash; as deployed</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div class="row" style="margin-top:1rem">
+      <button class="btn" type="submit">Save prices</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>If the website and this screen disagree</h2>
+  <p class="sub" style="margin:0">
+    The page carries a price in its own markup as a fallback and asks this
+    service for the current one each time it loads. So a visitor sees a figure
+    even while the club service is restarting &mdash; the one the site was last
+    deployed with. If a price you saved here is not showing, the page was
+    served from a cache: a hard refresh settles it. Every change is in the
+    event log with who made it.
+  </p>
+</div>
+{% endblock %}

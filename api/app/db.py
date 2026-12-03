@@ -305,6 +305,17 @@ CREATE TABLE IF NOT EXISTS email_suppression (
 CREATE INDEX IF NOT EXISTS email_suppression_when
     ON email_suppression(created_at DESC);
 
+-- What one bottle costs on the website. A row only exists once somebody at
+-- the desk has set that wine's price; until then the opening figure in
+-- `shelf.SHELF` stands, so an empty table is a working website rather than a
+-- page of blanks. See shelf.py for why this is not the `wine` table.
+CREATE TABLE IF NOT EXISTS shelf_price (
+    slug        TEXT PRIMARY KEY,         -- the wine as index.html names it
+    price_cents INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    actor       TEXT NOT NULL DEFAULT 'system'
+);
+
 -- OAuth tokens for the accounting system. In the database rather than the
 -- environment because Intuit rotates the refresh token on every refresh: a
 -- value baked into .env would be stale an hour after the first sync.
