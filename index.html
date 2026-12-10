@@ -754,6 +754,18 @@ body {
   white-space: nowrap;
 }
 
+/* A wine the cellar has taken off sale. Deliberately NOT in the wine red of
+   a price: it is a note about availability, not a figure, and dressing it as
+   one invites a reader to take it for the cost of the bottle. The site's own
+   small-caps voice says it instead. */
+.wine-price.is-soon {
+  font-family: 'Lato', 'Optima', 'Candara', "Segoe UI", system-ui, sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+
 /* Light pooling behind the glass, and the shadow it casts. */
 .wine-stage::before {
   content: "";
@@ -3468,8 +3480,20 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
     .then(function (body) {
       var prices = body && body.prices;
       if (!prices) return;
+      // Wines the cellar has taken off sale. Older copies of this page were
+      // served before the field existed, so an absent list means none.
+      var off = (body && body.unavailable) || [];
       Array.prototype.forEach.call(tags, function (tag) {
-        var text = money(prices[tag.getAttribute('data-wine')]);
+        var slug = tag.getAttribute('data-wine');
+        if (off.indexOf(slug) !== -1) {
+          // A price under a wine nobody can buy is worse than no price, so
+          // this replaces it rather than sitting beside it.
+          tag.textContent = 'Coming soon';
+          tag.classList.add('is-soon');
+          return;
+        }
+        tag.classList.remove('is-soon');
+        var text = money(prices[slug]);
         if (text && text !== tag.textContent) tag.textContent = text;
       });
     })

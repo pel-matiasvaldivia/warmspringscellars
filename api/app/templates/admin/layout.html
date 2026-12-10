@@ -90,9 +90,13 @@ input,select,textarea{font:inherit;font-size:.82rem;padding:.45rem .6rem;backgro
 label{display:block;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
       color:var(--muted);margin:.75rem 0 .3rem}
 .row{display:flex;gap:.5rem;align-items:flex-end;flex-wrap:wrap}
-.warn{border-left:3px solid var(--warn);background:var(--surface);border:1px solid var(--border);
+/* Scoped to the block elements that use it, for the same reason `p.ok` below
+   is: `warn` is also a pill colour, and unscoped this rule won the cascade
+   over .pill and gave every <span class="pill warn"> a notice box's padding
+   and font size. The pills on Campaigns have been wearing it. */
+div.warn,p.warn{border-left:3px solid var(--warn);background:var(--surface);border:1px solid var(--border);
       padding:.85rem 1rem;margin-bottom:1rem;font-size:.82rem;color:var(--text-2)}
-.warn b{color:var(--text)}
+div.warn b,p.warn b{color:var(--text)}
 /* Scoped to <p> on purpose: `ok` is also a pill colour, and an unscoped
    notice-box rule would give every <span class="pill ok"> this padding. */
 p.ok{border-left:3px solid var(--ok);background:var(--surface);border:1px solid var(--border);

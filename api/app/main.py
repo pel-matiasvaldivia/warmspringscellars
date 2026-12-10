@@ -200,7 +200,13 @@ def api_wine_prices() -> dict:
     in its own markup and simply shows those.
     """
     with db.connect() as con:
-        return {"currency": catalogue().currency, "prices": shelf.prices(con)}
+        # `unavailable` was added after the page had already shipped reading
+        # `prices`, and is a separate key for that reason: a browser holding
+        # the older page in its cache goes on working rather than finding the
+        # shape it expects has changed under it.
+        return {"currency": catalogue().currency,
+                "prices": shelf.prices(con),
+                "unavailable": shelf.unavailable(con)}
 
 
 @app.get("/api/states")
@@ -1094,7 +1100,9 @@ async def admin_set_prices(request: Request,
     Sangiovese is a typo, the Cabernet should not already be on the website.
     """
     form = await request.form()
+    names = {slug: name for slug, name, _, _ in shelf.SHELF}
 
+    # Every price is read and checked before a single one is stored.
     wanted: dict[str, int] = {}
     for slug, name, _, _ in shelf.SHELF:
         raw = str(form.get(f"price-{slug}", "")).strip()
@@ -1106,22 +1114,41 @@ async def admin_set_prices(request: Request,
             return RedirectResponse(
                 f"/admin/prices?done=Nothing saved — {name}: {exc}", status_code=303)
 
-    if not wanted:
-        return RedirectResponse("/admin/prices?done=Nothing to save.", status_code=303)
+    # A box that is not ticked is not submitted at all, so availability is
+    # read from the whole shelf rather than from what arrived: every wine the
+    # form did not mark "coming soon" is one somebody left on sale.
+    off = {slug for slug, _, _, _ in shelf.SHELF if f"soon-{slug}" in form}
 
     with db.transaction() as con:
-        before = shelf.prices(con)
-        for slug, cents in wanted.items():
-            shelf.set_price(con, slug, cents, actor)
-        changed = [slug for slug, cents in wanted.items() if before[slug] != cents]
+        was_price = shelf.prices(con)
+        was_off = set(shelf.unavailable(con))
 
-    if not changed:
-        done = "Saved. Nothing was different."
-    else:
-        names = {slug: name for slug, name, _, _ in shelf.SHELF}
-        done = ("Saved: " + ", ".join(
-            f"{names[s]} {shelf.money(before[s])} → {shelf.money(wanted[s])}"
-            for s in changed) + ". The website shows it now.")
+        for slug, cents in wanted.items():
+            if was_price[slug] != cents:
+                shelf.set_price(con, slug, cents, actor)
+        # Only where it actually moved: writing a row for all seven on every
+        # save would make each one look like a decision somebody took, and
+        # the screen says plainly which prices nobody has ever touched.
+        for slug, _, _, _ in shelf.SHELF:
+            if (slug in off) != (slug in was_off):
+                shelf.set_available(con, slug, slug not in off, actor)
+
+    repriced = [s for s, cents in wanted.items() if was_price[s] != cents]
+    taken_off = [s for s in off if s not in was_off]
+    put_back = [s for s in was_off if s not in off]
+
+    said = []
+    if repriced:
+        said.append(", ".join(
+            f"{names[s]} {shelf.money(was_price[s])} → {shelf.money(wanted[s])}"
+            for s in repriced))
+    if taken_off:
+        said.append("coming soon: " + ", ".join(names[s] for s in taken_off))
+    if put_back:
+        said.append("back on sale: " + ", ".join(names[s] for s in put_back))
+
+    done = ("Saved. Nothing was different." if not said
+            else "Saved — " + "; ".join(said) + ". The website shows it now.")
     return RedirectResponse(f"/admin/prices?done={done}", status_code=303)
 
 
