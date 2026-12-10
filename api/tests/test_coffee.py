@@ -258,6 +258,33 @@ def test_the_form_offers_both_kinds_and_says_which_is_which():
     assert "coffee, whole bean, every month" in html
 
 
+def test_the_coffee_page_sends_people_to_the_form_with_a_real_tier():
+    """The button has to land on a key the select actually has.
+
+    It is a hand-written link in a static page to a key in tiers.json, which
+    is exactly the pair that drifts: rename a tier and the button would still
+    scroll to the form, having silently chosen nothing.
+    """
+    import re
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    wanted = set(re.findall(r'href="/\?tier=([a-z0-9-]+)#join"', page))
+    assert wanted == {"coffee-two-pound", "coffee-three-pound"}
+
+    form = (REPO / "index.html").read_text()
+    for key in wanted:
+        assert f'<option value="{key}">' in form, f"{key} is not on the form"
+        assert catalogue().get(key) is not None, f"{key} is not in the catalogue"
+
+
+def test_the_coffee_page_quotes_the_prices_the_club_charges():
+    """A page that advertises one figure and a form that charges another is
+    the bug sync_tiers.py exists to prevent for wine."""
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    for key, shown in (("coffee-two-pound", "$42"), ("coffee-three-pound", "$63")):
+        assert catalogue().get(key).price == f"{shown}.00"
+        assert shown in page
+
+
 def test_the_allocation_cards_stay_the_wine_clubs():
     """Coffee has its own page; a bag of beans in that row says the club is
     one thing when it is two."""
