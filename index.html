@@ -841,6 +841,50 @@ body {
   font-style: italic;
 }
 
+/* ── also from this house: the coffee band ──
+   Deliberately typographic. The wines above are photographed bottles and the
+   coffee has no photograph yet, so competing with them would only show what
+   is missing; two name plates in the house's own faces hold the space
+   honestly and send the visitor to /coffee for the rest. */
+.coffee-band { background: var(--c-bg-warm); }
+.coffee-two {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+  max-width: 48rem; margin: 2.75rem auto 0;
+}
+.coffee-one {
+  display: block; text-decoration: none; text-align: center;
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-card); padding: 2rem 1.5rem;
+  transition: box-shadow 0.4s, transform 0.4s;
+}
+.coffee-one:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-3px); }
+.coffee-who {
+  display: block; font-size: 0.6rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--c-text-muted);
+}
+.coffee-name {
+  display: block; margin-top: 0.5rem; color: var(--c-wine);
+  font-family: 'Playfair Display', 'Didot', 'Bodoni MT', 'Georgia', serif;
+  font-size: 1.35rem; line-height: 1.2;
+}
+.coffee-roast {
+  display: block; margin-top: 0.6rem; font-size: 0.6rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--c-text-secondary);
+}
+.coffee-notes {
+  display: block; margin-top: 0.9rem; font-size: 0.86rem; line-height: 1.7;
+  color: var(--c-text-secondary); font-style: italic;
+}
+.coffee-cta { text-align: center; margin-top: 2rem; }
+.coffee-cta a {
+  font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+  text-decoration: none; color: var(--c-wine);
+  border-bottom: 1px solid var(--c-wine); padding-bottom: 0.25rem;
+}
+@media (max-width: 680px) {
+  .coffee-two { grid-template-columns: 1fr; gap: 1rem; }
+}
+
 .wine-specs {
   display: flex;
   justify-content: center;
@@ -2132,6 +2176,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
     <li><a href="#allocations">Allocation</a></li>
     <li><a href="#shipment">The Box</a></li>
     <li><a href="#experience">Members</a></li>
+    <li><a href="#coffee">Coffee</a></li>
     <li><a href="#join">Request Access</a></li>
   </ul>
   <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open menu">
@@ -2146,6 +2191,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
   <a href="#allocations">Allocation</a>
   <a href="#shipment">The Box</a>
   <a href="#experience">Members</a>
+  <a href="#coffee">Coffee</a>
   <div class="mobile-menu-rule"></div>
   <a href="#join">Request Access</a>
 </div>
@@ -2195,7 +2241,9 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
           <p class="founder-role">Owner &amp; Winemaker</p>
           <div class="founder-bio">
             <p>Born in Argentina and raised in the wine traditions of South America, Cecilia brings a worldview to Sonoma County winemaking that bridges continents. Her palate was shaped by the Malbecs of Mendoza before she crossed into California's coastal valleys, where she found the cool-climate elegance that matched her vision.</p>
+            <p>She studied at the Universidad Nacional de Cuyo in Mendoza, where she took her degree in agricultural engineering, and went on to a Master of Science in agricultural science at the University of California, Davis.</p>
             <p>At Warm Springs Cellar, Cecilia is the hands in the vineyard and the instinct in the cellar. Her approach is tactile and intuitive &mdash; she walks the rows, tastes the fruit daily during harvest, and makes blending decisions that honor each vineyard's voice. Science and sensibility meet in every bottle she signs.</p>
+            <p>Away from the cellar she hikes, and she spends her time with her three daughters &mdash; Ariela, Emi and Camila. Anyone who has stood through a tasting with her has heard about them.</p>
           </div>
         </div>
       </div>
@@ -2412,6 +2460,40 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
       </article>
 
     </div>
+  </div>
+</section>
+
+<!-- COFFEE -->
+<!-- The winery makes two things now, and this band is why it is one website
+     and not two: a visitor who came for the wine meets the coffee on the way
+     past, in the same type and the same ink. The detail lives on /coffee; this
+     is the introduction, not a second catalogue. -->
+<section class="section coffee-band" id="coffee">
+  <div class="section-inner">
+    <p class="section-eyebrow">Also from this house</p>
+    <h2 class="section-title">And Coffee</h2>
+    <p class="section-prose">
+      Robert learned the craft from Alfred Peet himself, in the Berkeley of the
+      1960s. Blending coffee is the same problem as blending wine, so Cecilia
+      and Robert each built one. Whole bean, a bag a month.
+    </p>
+    <div class="coffee-two">
+      <a class="coffee-one" href="/coffee">
+        <span class="coffee-who">Cecilia Valdivia</span>
+        <span class="coffee-name">Cecilia&rsquo;s Blend</span>
+        <span class="coffee-roast">Medium roast</span>
+        <span class="coffee-notes">Milk chocolate, toasted hazelnut, brown
+          sugar, gentle citrus</span>
+      </a>
+      <a class="coffee-one" href="/coffee">
+        <span class="coffee-who">Robert Rex</span>
+        <span class="coffee-name">Robert&rsquo;s Blend</span>
+        <span class="coffee-roast">Dark roast</span>
+        <span class="coffee-notes">Bittersweet dark chocolate, warm spice,
+          caramelized brown sugar</span>
+      </a>
+    </div>
+    <p class="coffee-cta"><a href="/coffee">The coffee &rarr;</a></p>
   </div>
 </section>
 
@@ -2766,6 +2848,7 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
   </div>
   <div class="footer-bottom">
     <span>Warm Springs Cellar &middot; Glen Ellen, Sonoma Valley &middot;
+      <a href="/coffee">Coffee</a> &middot;
       <a href="/privacy">Privacy</a> &middot;
       <a href="/terms">Terms</a></span>
     <div class="footer-social">
