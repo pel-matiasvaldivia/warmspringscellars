@@ -312,6 +312,11 @@ CREATE INDEX IF NOT EXISTS email_suppression_when
 CREATE TABLE IF NOT EXISTS shelf_price (
     slug        TEXT PRIMARY KEY,         -- the wine as index.html names it
     price_cents INTEGER NOT NULL,
+    -- 0 when the wine is not for sale: the website shows "Coming soon" in
+    -- place of the figure. The price is kept rather than cleared, because a
+    -- wine comes back and retyping a price somebody already decided is how a
+    -- wrong one gets published.
+    available   INTEGER NOT NULL DEFAULT 1,
     updated_at  TEXT NOT NULL,
     actor       TEXT NOT NULL DEFAULT 'system'
 );
@@ -355,6 +360,9 @@ ADDED_COLUMNS: dict[str, dict[str, str]] = {
     # not the same as "sandbox": it means nobody wrote it down, and the
     # adapter treats the two differently.
     "oauth_token": {"environment": "TEXT"},
+    # A database that priced its wines before this column existed had every
+    # one of them for sale, which is what the default says.
+    "shelf_price": {"available": "INTEGER NOT NULL DEFAULT 1"},
 }
 
 

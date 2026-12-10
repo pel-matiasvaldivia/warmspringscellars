@@ -107,6 +107,91 @@ def test_one_bad_figure_saves_none_of_them(client):
         "the Cabernet must not be on the website while the Sangiovese is a typo"
 
 
+# ── taking a wine off the website ────────────────────────────────────────
+def test_nothing_is_unavailable_until_somebody_says_so(client):
+    assert client.get("/api/wine-prices").json()["unavailable"] == []
+
+
+def test_a_ticked_box_takes_the_wine_off_sale(client):
+    client.post("/admin/prices", data={"soon-pinot": "on"},
+                auth=ADMIN, follow_redirects=False)
+    assert client.get("/api/wine-prices").json()["unavailable"] == ["pinot"]
+
+
+def test_the_price_is_kept_while_the_wine_is_off_sale(client):
+    """A wine comes back, and retyping a settled price is how a wrong one ships."""
+    client.post("/admin/prices", data={"price-pinot": "64.50"},
+                auth=ADMIN, follow_redirects=False)
+    client.post("/admin/prices", data={"soon-pinot": "on"},
+                auth=ADMIN, follow_redirects=False)
+    assert client.get("/api/wine-prices").json()["prices"]["pinot"] == 6450
+    # untick it and the figure comes straight back
+    client.post("/admin/prices", data={}, auth=ADMIN, follow_redirects=False)
+    body = client.get("/api/wine-prices").json()
+    assert body["unavailable"] == [] and body["prices"]["pinot"] == 6450
+
+
+def test_an_unticked_box_is_not_submitted_and_still_means_on_sale(client):
+    """The whole point of reading availability from the shelf, not the form."""
+    client.post("/admin/prices", data={"soon-rose": "on"},
+                auth=ADMIN, follow_redirects=False)
+    # a later save that mentions only a price must put the rose back
+    client.post("/admin/prices", data={"price-cabernet": "80"},
+                auth=ADMIN, follow_redirects=False)
+    assert client.get("/api/wine-prices").json()["unavailable"] == []
+
+
+def test_wines_come_back_in_the_pages_own_order(client):
+    client.post("/admin/prices",
+                data={"soon-rose": "on", "soon-cabernet": "on", "soon-pinot": "on"},
+                auth=ADMIN, follow_redirects=False)
+    assert client.get("/api/wine-prices").json()["unavailable"] == \
+        ["cabernet", "pinot", "rose"]
+
+
+def test_taking_a_wine_off_sale_is_in_the_event_log(client):
+    client.post("/admin/prices", data={"soon-zinfandel": "on"},
+                auth=ADMIN, follow_redirects=False)
+    row = client.main.db.one(
+        "SELECT action, actor, detail FROM event WHERE subject = 'shelf_price'"
+        " ORDER BY id DESC LIMIT 1")
+    assert row is not None
+    assert row["action"] == "coming soon" and row["actor"] == ADMIN[0]
+    assert '"wine": "zinfandel"' in row["detail"]
+
+
+def test_a_price_and_a_tick_in_one_save(client):
+    client.post("/admin/prices",
+                data={"price-malbec": "57", "soon-malbec": "on"},
+                auth=ADMIN, follow_redirects=False)
+    body = client.get("/api/wine-prices").json()
+    assert body["prices"]["malbec"] == 5700
+    assert body["unavailable"] == ["malbec"]
+
+
+def test_a_bad_price_leaves_availability_alone_too(client):
+    """All or nothing has to mean all of it, not only the figures."""
+    client.post("/admin/prices",
+                data={"soon-rose": "on", "price-cabernet": "fifty"},
+                auth=ADMIN, follow_redirects=False)
+    assert client.get("/api/wine-prices").json()["unavailable"] == [], \
+        "the refused save must not have taken the rose off sale"
+
+
+def test_an_unknown_wine_cannot_be_taken_off_sale(client):
+    with client.main.db.transaction() as con:
+        with pytest.raises(ValueError):
+            shelf.set_available(con, "chardonnay", False, "someone")
+
+
+def test_the_page_can_show_coming_soon_where_a_price_goes():
+    """The class the page styles, and the string it swaps in, both present."""
+    html = (REPO / "index.html").read_text()
+    assert "'Coming soon'" in html, "the page has to have the words to show"
+    assert ".wine-price.is-soon" in html, "and a style that is not a price"
+    assert "body.unavailable" in html, "and has to read the field that says so"
+
+
 def test_an_unknown_wine_is_a_mistake_not_a_row(client):
     with client.main.db.transaction() as con:
         with pytest.raises(ValueError):
@@ -159,6 +244,33 @@ def test_the_page_carries_a_fallback_price_for_every_card():
     shown = re.findall(r'class="wine-price" data-wine="[a-z-]+">(\$[\d,.]+)<', html)
     assert len(shown) == len(shelf.SLUGS)
     assert all(text.startswith("$") and text[1:] for text in shown)
+
+
+def test_a_database_priced_before_this_column_existed_still_opens(tmp_path):
+    """The migration, which is the part that fails silently and in production.
+
+    A cellar that had already set prices has a shelf_price table with no
+    `available` column. The column has to arrive on the next start with every
+    wine still for sale — not with seven wines quietly showing "coming soon".
+    """
+    import sqlite3
+    from app.db import SCHEMA, migrate
+
+    path = tmp_path / "old.sqlite3"
+    con = sqlite3.connect(path)
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    con.execute('ALTER TABLE shelf_price DROP COLUMN available')   # as it shipped
+    con.execute("INSERT INTO shelf_price (slug, price_cents, updated_at, actor)"
+                " VALUES ('pinot', 6450, '2026-12-03T14:12:00+00:00', 'cellar')")
+
+    migrate(con)
+    row = con.execute("SELECT price_cents, available FROM shelf_price").fetchone()
+    assert row["price_cents"] == 6450, "the price somebody set has to survive"
+    assert row["available"] == 1, "and the wine has to still be for sale"
+
+    migrate(con)   # every start runs it; twice must be the same as once
+    assert len(con.execute('PRAGMA table_info("shelf_price")').fetchall()) == 5
 
 
 def test_money_prints_as_a_wine_list_reads():

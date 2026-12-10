@@ -99,11 +99,24 @@ def prices(con: sqlite3.Connection) -> dict[str, int]:
     return out
 
 
+def unavailable(con: sqlite3.Connection) -> list[str]:
+    """The wines the website should offer no price for, in the page's order.
+
+    A wine is for sale unless somebody said otherwise, which is why this
+    names the exceptions rather than returning a flag for all seven: an
+    empty list is the ordinary state and costs the page nothing to read.
+    """
+    off = {row["slug"] for row in
+           con.execute("SELECT slug FROM shelf_price WHERE available = 0")}
+    return [slug for slug in SLUGS if slug in off]
+
+
 def rows(con: sqlite3.Connection) -> list[dict]:
     """The shelf as the desk shows it: a line a wine, in the page's order."""
     stored = {
         row["slug"]: row for row in
-        con.execute("SELECT slug, price_cents, updated_at, actor FROM shelf_price")
+        con.execute("SELECT slug, price_cents, available, updated_at, actor"
+                    " FROM shelf_price")
     }
     out = []
     for slug, name, vintage, opening in SHELF:
@@ -114,6 +127,7 @@ def rows(con: sqlite3.Connection) -> list[dict]:
             "vintage": vintage,
             "price_cents": int(row["price_cents"]) if row else opening,
             "price": money(int(row["price_cents"]) if row else opening),
+            "available": bool(row["available"]) if row else True,
             # Whether anybody has ever set this one, which is worth saying on
             # the screen: an untouched price is the one the page was deployed
             # with, not a decision somebody made.
@@ -144,3 +158,26 @@ def set_price(con: sqlite3.Connection, slug: str, price_cents: int, actor: str) 
         # the event log is where the desk answers "who, and when".
         log(con, "shelf_price", 0, "changed", actor=actor,
             wine=slug, was=before, now=price_cents)
+
+
+def set_available(con: sqlite3.Connection, slug: str, available: bool,
+                  actor: str) -> None:
+    """Take a wine off the website, or put it back. Caller's transaction.
+
+    The price travels with the row and is left exactly as it was. A wine that
+    sells out comes back, and asking somebody to type its price again when it
+    does is how a wrong one reaches the page.
+    """
+    if slug not in OPENING:
+        raise ValueError(f"no wine on the shelf called {slug!r}")
+    con.execute(
+        "INSERT INTO shelf_price (slug, price_cents, available, updated_at, actor)"
+        " VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT (slug) DO UPDATE SET"
+        "   available = excluded.available,"
+        "   updated_at = excluded.updated_at,"
+        "   actor = excluded.actor",
+        (slug, prices(con)[slug], 1 if available else 0, now(), actor),
+    )
+    log(con, "shelf_price", 0, "on sale" if available else "coming soon",
+        actor=actor, wine=slug)
