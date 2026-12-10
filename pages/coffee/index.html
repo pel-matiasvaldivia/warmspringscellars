@@ -236,6 +236,18 @@ p + p { margin-top: 1.1rem; }
            padding: 0.7rem 0 0; line-height: 1.7; }
 .spec dd b { color: var(--c-text); font-weight: 400; }
 
+/* A blend that is announced and not yet poured. The card is quieter than the
+   two that can be bought — no shadow, and the bag reads as unprinted stock —
+   so the eye settles on the ones somebody can actually order. */
+.blend.coming { box-shadow: none; background: transparent; }
+.bag-blank { opacity: 0.55; }
+.soon-note {
+  display: inline-block; margin-top: 1.2rem;
+  font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--c-gold); border: 1px solid var(--c-gold);
+  border-radius: 999px; padding: 0.25rem 0.85rem;
+}
+
 /* ── the membership ── */
 .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
          max-width: 34rem; margin: 2rem auto 0; }
@@ -334,7 +346,7 @@ p + p { margin-top: 1.1rem; }
   <p class="lede">
     It may seem an unexpected pairing. It is not: wine and coffee are natural
     companions, and the people who care about one tend to care about the other.
-    Two blends, whole bean, a bag a month.
+    Two blends to buy today and a decaf on the way, whole bean, a bag a month.
   </p>
   <div class="hero-rule"></div>
 </section>
@@ -375,14 +387,15 @@ p + p { margin-top: 1.1rem; }
       coffee. Then comes the roasting &mdash; a deceptively complex art, where
       time, temperature and movement all play critical roles in achieving the
       perfect cup. Cecilia and Robert each built one, in the same lab and over
-      the same cups where the wine blends are decided.
+      the same cups where the wine blends are decided, and a third is coming
+      for the people who would rather sleep afterwards.
     </p>
   </div>
 </section>
 
 <section class="section alt">
   <div class="inner wide">
-    <p class="eyebrow">Two blends</p>
+    <p class="eyebrow">The blends</p>
     <h2>One from each of them</h2>
 
     <article class="blend">
@@ -463,6 +476,34 @@ p + p { margin-top: 1.1rem; }
                 brewing for French press, drip, or espresso.</dd>
           </dl>
         </div>
+      </div>
+    </article>
+
+    {# A third blend is announced on the landing page, so it has to exist
+       here too — a visitor who clicked through because of it must not find
+       a page that has never heard of it. No bag and no notes, because there
+       is nothing yet to draw or to taste. #}
+    <article class="blend coming">
+      <div>
+        <div class="bag bag-blank">
+          <span class="door-mark" aria-hidden="true"></span>
+          <p class="bag-type">Warm Springs<br><em>Cellar</em></p>
+          <div class="bag-rule"></div>
+          <p class="bag-name">Richard Deane Blend</p>
+          <p class="bag-foot">Decaf</p>
+        </div>
+      </div>
+      <div>
+        <p class="blend-who">Richard Deane</p>
+        <h3>Richard Deane Blend</h3>
+        <p class="roast">Decaf &middot; Whole bean</p>
+        <p class="long">
+          A third blend is on its way, and it is decaffeinated &mdash; the cup
+          for the evening, and for everyone who wants the coffee without the
+          night that follows it. Named for the friend whose name, until now,
+          never appeared on a label.
+        </p>
+        <p class="soon-note">Coming soon</p>
       </div>
     </article>
 
