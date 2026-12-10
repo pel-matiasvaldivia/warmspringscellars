@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Coffee — Warm Springs Cellar</title>
-<meta name="description" content="Rex Blend and Ceci's Blend: two coffees from the winemakers of Warm Springs Cellar, out of Robert Rex's apprenticeship with Alfred Peet in Berkeley's Gourmet Ghetto.">
+<meta name="description" content="Cecilia's Blend and Robert's Blend: two whole-bean coffees from the winemakers of Warm Springs Cellar, roasted in the Berkeley tradition Robert learned from Alfred Peet. A bag a month.">
 <link rel="icon" href="/images/favicon-small.svg" type="image/svg+xml">
 <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/images/favicon-16.png" sizes="16x16" type="image/png">
@@ -40,6 +40,7 @@
   --c-text-secondary: #5c4650;
   --c-text-muted: #9a8890;
   --c-wine: #5c0037;
+  --c-wine-deep: #43002a;
   --c-wine-pale: #f1e2ea;
   --c-gold: #a38840;
   --c-border: #e2d8d0;
@@ -50,25 +51,29 @@
   --c-footer-bg: #2c1e24;
   --c-footer-text: #b8a0a6;
   --shadow-card: 0 1px 4px rgba(92,0,55,0.05), 0 4px 16px rgba(92,0,55,0.03);
+  /* The bag is printed, so its colours are ink and do not follow the theme:
+     burgundy stock, white mark. Same two as the bottle labels. */
+  --bag-stock: #5c0037;
+  --bag-ink: #faf8f5;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --c-bg: #1a1215; --c-bg-alt: #221920; --c-surface: #2a2025;
     --c-text: #ede6e0; --c-text-secondary: #c0b0b6; --c-text-muted: #86747a;
-    --c-wine: #c2628f; --c-wine-pale: #2e1826; --c-gold: #c4a44e;
-    --c-border: #3a2c32; --c-hero-bg: #3a1e2f; --c-hero-text: #ede6e0;
-    --c-hero-muted: #9a7288; --c-divider: #3a2c32;
-    --c-footer-bg: #0e080a; --c-footer-text: #86747a;
+    --c-wine: #c2628f; --c-wine-deep: #7a1a56; --c-wine-pale: #2e1826;
+    --c-gold: #c4a44e; --c-border: #3a2c32;
+    --c-hero-bg: #3a1e2f; --c-hero-text: #ede6e0; --c-hero-muted: #9a7288;
+    --c-divider: #3a2c32; --c-footer-bg: #0e080a; --c-footer-text: #86747a;
     --shadow-card: 0 1px 4px rgba(0,0,0,0.2), 0 4px 16px rgba(0,0,0,0.12);
   }
 }
 :root[data-theme="dark"] {
   --c-bg: #1a1215; --c-bg-alt: #221920; --c-surface: #2a2025;
   --c-text: #ede6e0; --c-text-secondary: #c0b0b6; --c-text-muted: #86747a;
-  --c-wine: #c2628f; --c-wine-pale: #2e1826; --c-gold: #c4a44e;
-  --c-border: #3a2c32; --c-hero-bg: #3a1e2f; --c-hero-text: #ede6e0;
-  --c-hero-muted: #9a7288; --c-divider: #3a2c32;
-  --c-footer-bg: #0e080a; --c-footer-text: #86747a;
+  --c-wine: #c2628f; --c-wine-deep: #7a1a56; --c-wine-pale: #2e1826;
+  --c-gold: #c4a44e; --c-border: #3a2c32;
+  --c-hero-bg: #3a1e2f; --c-hero-text: #ede6e0; --c-hero-muted: #9a7288;
+  --c-divider: #3a2c32; --c-footer-bg: #0e080a; --c-footer-text: #86747a;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -82,7 +87,7 @@ body {
 a { color: var(--c-wine); }
 
 /* The winery's mark, painted in currentColor through a CSS mask rather than
-   inlined: the symbol is 20KB of path data and this page needs it twice. */
+   inlined: the symbol is 20KB of path data and this page needs it four times. */
 .door-mark {
   display: block; aspect-ratio: 230 / 224; background-color: currentColor;
   -webkit-mask: url('/images/door-mark.svg') center / contain no-repeat;
@@ -99,11 +104,11 @@ a { color: var(--c-wine); }
 .bar-logo { display: flex; align-items: center; gap: 0.7rem;
             text-decoration: none; color: var(--c-wine); }
 .bar-logo .door-mark { height: 30px; }
-.bar-logo span {
-  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+.bar-logo b {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif; font-weight: 400;
   font-size: 0.95rem; letter-spacing: 0.17em; text-transform: uppercase;
 }
-.bar-logo span em { font-style: italic; text-transform: none; letter-spacing: 0.04em; }
+.bar-logo b em { font-style: italic; text-transform: none; letter-spacing: 0.04em; }
 .bar-back {
   font-size: 0.68rem; letter-spacing: 0.17em; text-transform: uppercase;
   text-decoration: none; color: var(--c-text-muted); white-space: nowrap;
@@ -113,7 +118,7 @@ a { color: var(--c-wine); }
 /* ── hero ── */
 .hero {
   background: var(--c-hero-bg); color: var(--c-hero-text);
-  padding: 5.5rem 2rem 5rem; text-align: center;
+  padding: 5rem 2rem 4.5rem; text-align: center;
 }
 .hero .eyebrow {
   font-size: 0.66rem; letter-spacing: 0.3em; text-transform: uppercase;
@@ -122,10 +127,9 @@ a { color: var(--c-wine); }
 .hero h1 {
   font-family: 'Playfair Display', 'Didot', Georgia, serif;
   font-weight: 400; font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.1;
-  letter-spacing: 0.01em;
 }
 .hero .lede {
-  max-width: 34rem; margin: 1.6rem auto 0;
+  max-width: 35rem; margin: 1.6rem auto 0;
   font-size: 1.02rem; line-height: 1.85; color: var(--c-hero-muted);
 }
 .hero-rule { width: 54px; height: 1px; background: var(--c-gold);
@@ -135,7 +139,7 @@ a { color: var(--c-wine); }
 .section { padding: 4.5rem 2rem; }
 .section.alt { background: var(--c-bg-alt); }
 .inner { max-width: 44rem; margin: 0 auto; }
-.inner.wide { max-width: 62rem; }
+.inner.wide { max-width: 66rem; }
 .eyebrow {
   font-size: 0.64rem; letter-spacing: 0.26em; text-transform: uppercase;
   color: var(--c-text-muted); text-align: center;
@@ -145,12 +149,9 @@ h2 {
   font-weight: 400; font-size: clamp(1.6rem, 3.4vw, 2.1rem); line-height: 1.25;
   text-align: center; margin: 0.9rem 0 2rem;
 }
-h3 {
-  font-family: 'Playfair Display', 'Didot', Georgia, serif;
-  font-weight: 400; font-size: 1.3rem; margin-bottom: 0.2rem;
-}
 p + p { margin-top: 1.1rem; }
 .section p { color: var(--c-text-secondary); }
+.centred { text-align: center; max-width: 35rem; margin-left: auto; margin-right: auto; }
 .pull {
   font-family: 'Playfair Display', 'Didot', Georgia, serif;
   font-size: 1.22rem; line-height: 1.65; color: var(--c-text);
@@ -159,47 +160,133 @@ p + p { margin-top: 1.1rem; }
   padding: 1.9rem 0; margin: 2.4rem 0;
 }
 
+/* ── the bag ──
+   A stand-in, not the artwork: Robert is drawing the label. It is here
+   because a coffee anybody is asked to buy should be something they can
+   picture, and it is built from the house's own two inks and the same mark
+   as the bottles so the stand-in cannot drift off-brand while it waits. */
+.bag {
+  width: 170px; aspect-ratio: 5 / 7; margin: 0 auto;
+  position: relative; border-radius: 3px 3px 2px 2px;
+  background:
+    linear-gradient(100deg, rgba(0,0,0,0.20) 0 7%, rgba(255,255,255,0.07) 7% 16%,
+                    rgba(0,0,0,0) 16% 84%, rgba(255,255,255,0.05) 84% 93%,
+                    rgba(0,0,0,0.22) 93% 100%),
+    var(--bag-stock);
+  box-shadow: 0 2px 6px rgba(44,30,36,0.18), 0 14px 30px rgba(44,30,36,0.14);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 1.45rem 0.75rem 1rem; color: var(--bag-ink); overflow: hidden;
+}
+/* The tin tie across the top of a flat-bottom bag. */
+.bag::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 15px;
+  background: rgba(0,0,0,0.28);
+}
+.bag .door-mark { height: 34px; margin-top: 0.3rem; }
+.bag-type {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 0.5rem; letter-spacing: 0.2em; text-transform: uppercase;
+  margin-top: 0.75rem; text-align: center; line-height: 1.5;
+}
+.bag-type em { font-style: italic; text-transform: none; letter-spacing: 0.05em; }
+.bag-rule { width: 26px; height: 1px; background: var(--bag-ink);
+            opacity: 0.45; margin: 0.7rem 0; }
+/* A shade larger than the type above it. Light serif on a dark ground
+   antialiases thin and reads dimmer than the same colour does on cream, so
+   the one line that has to carry the bag gets the size to survive it. */
+.bag-name {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 0.95rem; line-height: 1.3; text-align: center;
+}
+.bag-foot {
+  margin-top: auto; font-size: 0.42rem; letter-spacing: 0.18em;
+  text-transform: uppercase; opacity: 0.75; text-align: center; line-height: 1.8;
+}
+
 /* ── the two blends ── */
-.blends { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-top: 1rem; }
 .blend {
+  display: grid; grid-template-columns: 220px 1fr; gap: 2.75rem;
+  align-items: start;
   background: var(--c-surface); border: 1px solid var(--c-border);
-  box-shadow: var(--shadow-card); padding: 0 0 1.9rem; text-align: center;
+  box-shadow: var(--shadow-card); padding: 2.5rem; margin-bottom: 2rem;
 }
-.blend img {
-  width: 100%; height: 260px; object-fit: cover; object-position: center 22%;
-  display: block; filter: saturate(0.82);
-}
-.blend .who {
+.blend-who {
   font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--c-text-muted); margin-top: 1.6rem;
+  color: var(--c-text-muted);
 }
-.blend h3 { margin-top: 0.45rem; color: var(--c-wine); }
-.blend p { font-size: 0.92rem; padding: 0 1.6rem; margin-top: 0.9rem;
-           color: var(--c-text-secondary); }
+.blend h3 {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-weight: 400; font-size: 1.65rem; color: var(--c-wine);
+  margin: 0.3rem 0 0.1rem;
+}
+.roast {
+  display: inline-block; font-size: 0.6rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--c-text-secondary);
+  border: 1px solid var(--c-border); border-radius: 999px;
+  padding: 0.15rem 0.7rem; margin-bottom: 1.1rem;
+}
+.blend .long { font-size: 0.95rem; }
+.spec { border-top: 1px solid var(--c-border-light, var(--c-divider)); margin-top: 1.4rem; }
+.spec dl { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0 1.2rem; }
+.spec dt {
+  font-size: 0.58rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--c-text-muted); padding: 0.75rem 0 0;
+}
+.spec dd { font-size: 0.88rem; color: var(--c-text-secondary);
+           padding: 0.7rem 0 0; line-height: 1.7; }
+.spec dd b { color: var(--c-text); font-weight: 400; }
 
-/* ── the practical note ── */
-.note {
+/* ── the membership ── */
+.sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+         max-width: 34rem; margin: 2rem auto 0; }
+.size {
   background: var(--c-surface); border: 1px solid var(--c-border);
-  border-left: 3px solid var(--c-gold);
-  padding: 1.6rem 1.8rem; margin-top: 2rem;
+  box-shadow: var(--shadow-card); padding: 1.75rem 1.5rem; text-align: center;
 }
-.note p { font-size: 0.94rem; }
-.note strong { color: var(--c-text); }
-
-/* ── how to get it ── */
-.getit { text-align: center; }
+.size .oz {
+  font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+.size .price {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 2.1rem; color: var(--c-wine); line-height: 1.1; margin: 0.5rem 0 0.2rem;
+}
+.size .per { font-size: 0.74rem; color: var(--c-text-muted); }
+.steps {
+  list-style: none; counter-reset: s; max-width: 32rem; margin: 2.2rem auto 0;
+  text-align: left;
+}
+.steps li {
+  counter-increment: s; position: relative; padding: 0 0 0 2.4rem;
+  margin-bottom: 0.9rem; font-size: 0.95rem; color: var(--c-text-secondary);
+}
+.steps li::before {
+  content: counter(s); position: absolute; left: 0; top: 0.1rem;
+  width: 1.5rem; height: 1.5rem; border: 1px solid var(--c-wine);
+  border-radius: 50%; color: var(--c-wine);
+  font-size: 0.7rem; display: flex; align-items: center; justify-content: center;
+}
 .cta {
-  display: inline-block; margin-top: 1.9rem;
+  display: inline-block; margin-top: 2rem;
   padding: 0.95rem 2.3rem; background: var(--c-wine); color: #fff;
   text-decoration: none; font-size: 0.72rem;
-  letter-spacing: 0.2em; text-transform: uppercase;
-  border: 1px solid var(--c-wine);
+  letter-spacing: 0.2em; text-transform: uppercase; border: 1px solid var(--c-wine);
 }
 .cta:hover { background: transparent; color: var(--c-wine); }
-.soon {
-  font-size: 0.8rem; color: var(--c-text-muted);
-  margin-top: 1.6rem; font-style: italic;
-}
+.cta.ghost { background: transparent; color: var(--c-wine); margin-left: 0.6rem; }
+.cta.ghost:hover { background: var(--c-wine); color: #fff; }
+.soon { font-size: 0.8rem; color: var(--c-text-muted); margin-top: 1.5rem;
+        font-style: italic; }
+
+/* ── one house, two things ── */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+        max-width: 42rem; margin: 2rem auto 0; }
+.pair div { text-align: center; padding: 1.5rem 1.25rem;
+            border: 1px solid var(--c-border); background: var(--c-surface); }
+.pair .what {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 1.15rem; color: var(--c-wine); }
+.pair .when { font-size: 0.8rem; color: var(--c-text-muted); margin-top: 0.3rem; }
 
 /* ── footer ── */
 .footer { background: var(--c-footer-bg); color: var(--c-footer-text);
@@ -207,21 +294,27 @@ p + p { margin-top: 1.1rem; }
 .footer .door-mark { height: 34px; margin: 0 auto 1.4rem; opacity: 0.5; }
 .footer-brand {
   font-family: 'Playfair Display', 'Didot', Georgia, serif;
-  font-size: 1rem; letter-spacing: 0.2em; text-transform: uppercase;
-  color: #e8dcd4;
+  font-size: 1rem; letter-spacing: 0.2em; text-transform: uppercase; color: #e8dcd4;
 }
 .footer-brand span { font-style: italic; text-transform: none; letter-spacing: 0.05em; }
 .footer p { font-size: 0.76rem; line-height: 1.9; margin-top: 1rem; }
 .footer a { color: var(--c-footer-text); }
 
+@media (max-width: 860px) {
+  .blend { grid-template-columns: 1fr; gap: 1.75rem; padding: 1.75rem; }
+  .bag { width: 150px; }
+}
 @media (max-width: 760px) {
   .bar { padding: 0.8rem 1.25rem; }
-  .bar-logo span { font-size: 0.8rem; letter-spacing: 0.13em; }
+  .bar-logo b { font-size: 0.8rem; letter-spacing: 0.13em; }
   .hero { padding: 4rem 1.5rem 3.5rem; }
   .section { padding: 3.25rem 1.5rem; }
-  .blends { grid-template-columns: 1fr; gap: 1.75rem; }
-  .blend img { height: 220px; }
+  .sizes, .pair { grid-template-columns: 1fr; gap: 1rem; }
+  .spec dl { grid-template-columns: 1fr; gap: 0; }
+  .spec dt { padding-top: 1rem; }
+  .spec dd { padding-top: 0.2rem; }
   .pull { font-size: 1.08rem; }
+  .cta.ghost { margin-left: 0; margin-top: 0.75rem; }
 }
 </style>
 </head>
@@ -230,7 +323,7 @@ p + p { margin-top: 1.1rem; }
 <header class="bar">
   <a class="bar-logo" href="/">
     <span class="door-mark" aria-hidden="true"></span>
-    <span>Warm Springs <em>Cellar</em></span>
+    <b>Warm Springs <em>Cellar</em></b>
   </a>
   <a class="bar-back" href="/">← The winery</a>
 </header>
@@ -241,6 +334,7 @@ p + p { margin-top: 1.1rem; }
   <p class="lede">
     It may seem an unexpected pairing. It is not: wine and coffee are natural
     companions, and the people who care about one tend to care about the other.
+    Two blends, whole bean, a bag a month.
   </p>
   <div class="hero-rule"></div>
 </section>
@@ -259,11 +353,10 @@ p + p { margin-top: 1.1rem; }
       Chez Panisse became the nation&rsquo;s first true farm-to-table gourmet
       restaurant. The Cheese Board revolutionized artisanal cheese retail. Au
       Chocolate pioneered the American chocolate truffle. And Peet&rsquo;s Coffee
-      introduced Americans to single-source, richly dark-roasted coffee. It was
-      a cultural happening that rippled across the country &mdash; you can credit
-      Peet&rsquo;s for inspiring the coffee culture that Starbucks later
-      popularized, since the founder of Starbucks trained under Alfred Peet
-      himself.
+      introduced Americans to single-source, richly dark-roasted coffee &mdash;
+      you can credit Peet&rsquo;s for inspiring the coffee culture that Starbucks
+      later popularized, since the founder of Starbucks trained under Alfred
+      Peet himself.
     </p>
     <p>
       Mr.&nbsp;Peet was a friend and mentor to Robert: a stern Dutchman with an
@@ -281,7 +374,8 @@ p + p { margin-top: 1.1rem; }
       A thoughtfully crafted blend can be far superior to any single-source
       coffee. Then comes the roasting &mdash; a deceptively complex art, where
       time, temperature and movement all play critical roles in achieving the
-      perfect cup.
+      perfect cup. Cecilia and Robert each built one, in the same lab and over
+      the same cups where the wine blends are decided.
     </p>
   </div>
 </section>
@@ -290,33 +384,162 @@ p + p { margin-top: 1.1rem; }
   <div class="inner wide">
     <p class="eyebrow">Two blends</p>
     <h2>One from each of them</h2>
-    <p style="text-align:center;max-width:34rem;margin:0 auto 2.5rem">
-      Recently, Cecilia and Robert found themselves in the lab, working on wine
-      blends over cups of exceptional coffee. They asked themselves why they
-      should keep the discoveries to themselves.
+
+    <article class="blend">
+      <div>
+        <div class="bag">
+          <span class="door-mark" aria-hidden="true"></span>
+          <p class="bag-type">Warm Springs<br><em>Cellar</em></p>
+          <div class="bag-rule"></div>
+          <p class="bag-name">Cecilia&rsquo;s Blend</p>
+          <p class="bag-foot">Medium roast<br>Whole bean</p>
+        </div>
+      </div>
+      <div>
+        <p class="blend-who">Cecilia Valdivia</p>
+        <h3>Cecilia&rsquo;s Blend</h3>
+        <p class="roast">Medium roast · Whole bean</p>
+        <p class="long">
+          A smooth, balanced medium-roast blend crafted from four classic Latin
+          American origins. Roasted to highlight natural sweetness and clarity,
+          it opens with warm aromas of toasted almond and brown sugar. On the
+          palate, rich milk chocolate and caramel from the Guatemalan and
+          Honduran beans meet the nutty smoothness of Mexico, lifted by a crisp,
+          gentle citrus brightness from Peru. Silky, approachable, and clean on
+          the finish &mdash; an effortless daily cup that shines black or with a
+          splash of cream.
+        </p>
+        <div class="spec">
+          <dl>
+            <dt>Origins</dt>
+            <dd><b>40%</b> Guatemala · <b>30%</b> Mexico ·
+                <b>20%</b> Peru · <b>10%</b> Honduras</dd>
+            <dt>Tasting notes</dt>
+            <dd>Milk chocolate, toasted hazelnut, brown sugar, gentle citrus</dd>
+            <dt>The cup</dt>
+            <dd>A harmonious medium roast with a velvety body, natural caramel
+                sweetness, and a crisp, clean finish. Crafted for drip,
+                pour-over, or French press.</dd>
+          </dl>
+        </div>
+      </div>
+    </article>
+
+    <article class="blend">
+      <div>
+        <div class="bag">
+          <span class="door-mark" aria-hidden="true"></span>
+          <p class="bag-type">Warm Springs<br><em>Cellar</em></p>
+          <div class="bag-rule"></div>
+          <p class="bag-name">Robert&rsquo;s Blend</p>
+          <p class="bag-foot">Dark roast<br>Whole bean</p>
+        </div>
+      </div>
+      <div>
+        <p class="blend-who">Robert Rex</p>
+        <h3>Robert&rsquo;s Blend</h3>
+        <p class="roast">Dark roast · Whole bean</p>
+        <p class="long">
+          A bold, full-bodied dark roast inspired by classic Berkeley dark-roast
+          traditions. Crafted from a distinctive Pacific-meets-Latin America
+          lineup, it is roasted deep to bring out rich complexity and low acidity
+          without harshness. Sumatra and Bali provide an earthy, velvety
+          foundation with warm spice and dark cocoa, while New Guinea adds exotic
+          sweetness and depth, and Guatemala rounds out the cup with caramelized
+          brown sugar. Expect a heavy, syrupy mouthfeel and a long, bittersweet
+          chocolate finish.
+        </p>
+        <div class="spec">
+          <dl>
+            <dt>Origins</dt>
+            <dd><b>35%</b> Sumatra · <b>30%</b> New Guinea ·
+                <b>25%</b> Bali · <b>15%</b> Guatemala</dd>
+            <dt>Tasting notes</dt>
+            <dd>Bittersweet dark chocolate, warm spice, caramelized brown sugar,
+                earthy cocoa</dd>
+            <dt>The cup</dt>
+            <dd>A rich, full-bodied dark roast with low acidity, a syrupy
+                mouthfeel, and a lingering bittersweet finish. Grind just before
+                brewing for French press, drip, or espresso.</dd>
+          </dl>
+        </div>
+      </div>
+    </article>
+
+    <p class="centred" style="margin-top:1.5rem;font-size:0.84rem;color:var(--c-text-muted)">
+      The bags above are a sketch of the house livery. Robert is drawing the
+      finished label.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="inner" style="text-align:center">
+    <p class="eyebrow">The coffee membership</p>
+    <h2>A bag a month</h2>
+    <p class="centred">
+      Choose a blend and a size. One bag arrives every month, whole bean, and
+      you can change the blend, pause or stop whenever you like.
     </p>
 
-    <div class="blends">
-      <article class="blend">
-        <img src="/images/robert_rex.jpg" alt="Robert Rex" loading="lazy">
-        <p class="who">Robert Rex</p>
-        <h3>Rex Blend</h3>
-        <p>
-          Gifted with an exceptional palate, Robert created his own blend out of
-          five decades alongside the craft he learned from Alfred Peet.
-        </p>
-      </article>
-
-      <article class="blend">
-        <img src="/images/cecilia-valdivia.jpeg" alt="Cecilia Valdivia" loading="lazy">
-        <p class="who">Cecilia Valdivia</p>
-        <h3>Ceci&rsquo;s Blend</h3>
-        <p>
-          Her own signature blend, developed in the same lab and over the same
-          cups where the wine blends are decided.
-        </p>
-      </article>
+    <div class="sizes">
+      <div class="size">
+        <p class="oz">16 oz bag</p>
+        <p class="price">$21</p>
+        <p class="per">a month</p>
+      </div>
+      <div class="size">
+        <p class="oz">14 oz bag</p>
+        <p class="price">$18.50</p>
+        <p class="per">a month</p>
+      </div>
     </div>
+
+    <ol class="steps">
+      <li>Pick <b>Cecilia&rsquo;s Blend</b> or <b>Robert&rsquo;s Blend</b>.</li>
+      <li>Pick the 16&nbsp;oz or the 14&nbsp;oz bag.</li>
+      <li>It comes every month until you say otherwise.</li>
+    </ol>
+
+    <p>
+      <a class="cta" href="mailto:wineclub@warmspringscellar.com?subject=Coffee%20membership&amp;body=Blend%20(Cecilia%E2%80%99s%20or%20Robert%E2%80%99s)%3A%20%0D%0ABag%20size%20(16oz%20or%2014oz)%3A%20%0D%0AName%3A%20%0D%0AShipping%20address%3A%20%0D%0A">Reserve a monthly bag</a>
+    </p>
+    <p class="soon">
+      The coffee membership is opening now and is taken by email while the
+      online sign-up is being built &mdash; write to us, or telephone
+      <a href="tel:+17073180167">707.318-0167</a>, and Cecilia will set it up.
+    </p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="inner">
+    <p class="eyebrow">One house</p>
+    <h2>Two things we make, and one reason</h2>
+    <p class="centred">
+      This is not a second company with a second website. It is the same two
+      people, the same lab, the same mark on the label &mdash; and the same idea
+      about blending, applied twice.
+    </p>
+
+    <div class="pair">
+      <div>
+        <p class="what">Wine</p>
+        <p class="when">Three shipments a year<br>Spring, fall and Christmas</p>
+      </div>
+      <div>
+        <p class="what">Coffee</p>
+        <p class="when">One bag a month<br>Whole bean, either blend</p>
+      </div>
+    </div>
+
+    <p class="centred" style="margin-top:2rem">
+      Wine club members also receive samples of both blends with their
+      allocation shipments, so you can taste them before you choose.
+    </p>
+    <p style="text-align:center">
+      <a class="cta ghost" href="/#join">See the wine club</a>
+    </p>
   </div>
 </section>
 
@@ -329,31 +552,11 @@ p + p { margin-top: 1.1rem; }
       coffee properly, and we would rather send you something right than
       something convenient.
     </p>
-    <div class="note">
-      <p>
-        <strong>If you do not already own a grinder, we urge you to invest in
-        one.</strong> Freshly ground coffee makes an incomparable difference.
-        Robert stores his beans in the freezer between refilling the grinder,
-        which keeps them at their best.
-      </p>
-    </div>
-  </div>
-</section>
-
-<section class="section alt getit">
-  <div class="inner">
-    <p class="eyebrow">Where to find it</p>
-    <h2>It travels with the wine</h2>
     <p>
-      Wine club members receive samples of both blends &mdash; Rex Blend and
-      Ceci&rsquo;s Blend &mdash; with their allocation shipments. Three shipments a
-      year, spring, fall and Christmas, and the coffee comes in the same box.
-    </p>
-    <a class="cta" href="/#join">Join the wine club</a>
-    <p class="soon">
-      Consider this our initial foray into coffee. The blends are not yet sold
-      on their own &mdash; we are excited to see where this goes, and this page
-      is where it will be announced when they are.
+      <strong style="color:var(--c-text)">If you do not already own a grinder,
+      we urge you to invest in one.</strong> Freshly ground coffee makes an
+      incomparable difference. Robert stores his beans in the freezer between
+      refilling the grinder, which keeps them at their best.
     </p>
   </div>
 </section>
