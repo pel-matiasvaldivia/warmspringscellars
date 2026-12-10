@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee — Warm Springs Cellar</title>
+<meta name="description" content="Rex Blend and Ceci's Blend: two coffees from the winemakers of Warm Springs Cellar, out of Robert Rex's apprenticeship with Alfred Peet in Berkeley's Gourmet Ghetto.">
+<link rel="icon" href="/images/favicon-small.svg" type="image/svg+xml">
+<link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/images/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/images/favicon-180.png">
+<meta name="theme-color" content="#5c0037">
+<link rel="preload" href="/fonts/playfair-display-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The same two faces and the same tokens as the landing page. Absolute paths,
+   because this file is served from /coffee/ and a relative one would look for
+   /coffee/fonts. */
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('/fonts/playfair-display-400.woff2') format('woff2');
+  font-weight: 400 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/lato-400.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/lato-700.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+:root {
+  --c-bg: #faf8f5;
+  --c-bg-alt: #f3eeea;
+  --c-surface: #ffffff;
+  --c-text: #2c1e24;
+  --c-text-secondary: #5c4650;
+  --c-text-muted: #9a8890;
+  --c-wine: #5c0037;
+  --c-wine-pale: #f1e2ea;
+  --c-gold: #a38840;
+  --c-border: #e2d8d0;
+  --c-hero-bg: #722f57;
+  --c-hero-text: #faf8f5;
+  --c-hero-muted: #d8b6c8;
+  --c-divider: #ddd2ca;
+  --c-footer-bg: #2c1e24;
+  --c-footer-text: #b8a0a6;
+  --shadow-card: 0 1px 4px rgba(92,0,55,0.05), 0 4px 16px rgba(92,0,55,0.03);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: #1a1215; --c-bg-alt: #221920; --c-surface: #2a2025;
+    --c-text: #ede6e0; --c-text-secondary: #c0b0b6; --c-text-muted: #86747a;
+    --c-wine: #c2628f; --c-wine-pale: #2e1826; --c-gold: #c4a44e;
+    --c-border: #3a2c32; --c-hero-bg: #3a1e2f; --c-hero-text: #ede6e0;
+    --c-hero-muted: #9a7288; --c-divider: #3a2c32;
+    --c-footer-bg: #0e080a; --c-footer-text: #86747a;
+    --shadow-card: 0 1px 4px rgba(0,0,0,0.2), 0 4px 16px rgba(0,0,0,0.12);
+  }
+}
+:root[data-theme="dark"] {
+  --c-bg: #1a1215; --c-bg-alt: #221920; --c-surface: #2a2025;
+  --c-text: #ede6e0; --c-text-secondary: #c0b0b6; --c-text-muted: #86747a;
+  --c-wine: #c2628f; --c-wine-pale: #2e1826; --c-gold: #c4a44e;
+  --c-border: #3a2c32; --c-hero-bg: #3a1e2f; --c-hero-text: #ede6e0;
+  --c-hero-muted: #9a7288; --c-divider: #3a2c32;
+  --c-footer-bg: #0e080a; --c-footer-text: #86747a;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Lato', 'Optima', 'Candara', "Segoe UI", system-ui, sans-serif;
+  font-size: 16px; line-height: 1.75;
+  background: var(--c-bg); color: var(--c-text);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--c-wine); }
+
+/* The winery's mark, painted in currentColor through a CSS mask rather than
+   inlined: the symbol is 20KB of path data and this page needs it twice. */
+.door-mark {
+  display: block; aspect-ratio: 230 / 224; background-color: currentColor;
+  -webkit-mask: url('/images/door-mark.svg') center / contain no-repeat;
+          mask: url('/images/door-mark.svg') center / contain no-repeat;
+}
+
+/* ── masthead ── */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: 0.9rem 2rem;
+  background: var(--c-bg); border-bottom: 1px solid var(--c-border);
+}
+.bar-logo { display: flex; align-items: center; gap: 0.7rem;
+            text-decoration: none; color: var(--c-wine); }
+.bar-logo .door-mark { height: 30px; }
+.bar-logo span {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 0.95rem; letter-spacing: 0.17em; text-transform: uppercase;
+}
+.bar-logo span em { font-style: italic; text-transform: none; letter-spacing: 0.04em; }
+.bar-back {
+  font-size: 0.68rem; letter-spacing: 0.17em; text-transform: uppercase;
+  text-decoration: none; color: var(--c-text-muted); white-space: nowrap;
+}
+.bar-back:hover { color: var(--c-wine); }
+
+/* ── hero ── */
+.hero {
+  background: var(--c-hero-bg); color: var(--c-hero-text);
+  padding: 5.5rem 2rem 5rem; text-align: center;
+}
+.hero .eyebrow {
+  font-size: 0.66rem; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--c-hero-muted); margin-bottom: 1.4rem;
+}
+.hero h1 {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-weight: 400; font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+.hero .lede {
+  max-width: 34rem; margin: 1.6rem auto 0;
+  font-size: 1.02rem; line-height: 1.85; color: var(--c-hero-muted);
+}
+.hero-rule { width: 54px; height: 1px; background: var(--c-gold);
+             margin: 2.2rem auto 0; opacity: 0.8; }
+
+/* ── sections ── */
+.section { padding: 4.5rem 2rem; }
+.section.alt { background: var(--c-bg-alt); }
+.inner { max-width: 44rem; margin: 0 auto; }
+.inner.wide { max-width: 62rem; }
+.eyebrow {
+  font-size: 0.64rem; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--c-text-muted); text-align: center;
+}
+h2 {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-weight: 400; font-size: clamp(1.6rem, 3.4vw, 2.1rem); line-height: 1.25;
+  text-align: center; margin: 0.9rem 0 2rem;
+}
+h3 {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-weight: 400; font-size: 1.3rem; margin-bottom: 0.2rem;
+}
+p + p { margin-top: 1.1rem; }
+.section p { color: var(--c-text-secondary); }
+.pull {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 1.22rem; line-height: 1.65; color: var(--c-text);
+  text-align: center; font-style: italic;
+  border-top: 1px solid var(--c-divider); border-bottom: 1px solid var(--c-divider);
+  padding: 1.9rem 0; margin: 2.4rem 0;
+}
+
+/* ── the two blends ── */
+.blends { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-top: 1rem; }
+.blend {
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-card); padding: 0 0 1.9rem; text-align: center;
+}
+.blend img {
+  width: 100%; height: 260px; object-fit: cover; object-position: center 22%;
+  display: block; filter: saturate(0.82);
+}
+.blend .who {
+  font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--c-text-muted); margin-top: 1.6rem;
+}
+.blend h3 { margin-top: 0.45rem; color: var(--c-wine); }
+.blend p { font-size: 0.92rem; padding: 0 1.6rem; margin-top: 0.9rem;
+           color: var(--c-text-secondary); }
+
+/* ── the practical note ── */
+.note {
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  border-left: 3px solid var(--c-gold);
+  padding: 1.6rem 1.8rem; margin-top: 2rem;
+}
+.note p { font-size: 0.94rem; }
+.note strong { color: var(--c-text); }
+
+/* ── how to get it ── */
+.getit { text-align: center; }
+.cta {
+  display: inline-block; margin-top: 1.9rem;
+  padding: 0.95rem 2.3rem; background: var(--c-wine); color: #fff;
+  text-decoration: none; font-size: 0.72rem;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  border: 1px solid var(--c-wine);
+}
+.cta:hover { background: transparent; color: var(--c-wine); }
+.soon {
+  font-size: 0.8rem; color: var(--c-text-muted);
+  margin-top: 1.6rem; font-style: italic;
+}
+
+/* ── footer ── */
+.footer { background: var(--c-footer-bg); color: var(--c-footer-text);
+          padding: 3rem 2rem 2.2rem; text-align: center; }
+.footer .door-mark { height: 34px; margin: 0 auto 1.4rem; opacity: 0.5; }
+.footer-brand {
+  font-family: 'Playfair Display', 'Didot', Georgia, serif;
+  font-size: 1rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: #e8dcd4;
+}
+.footer-brand span { font-style: italic; text-transform: none; letter-spacing: 0.05em; }
+.footer p { font-size: 0.76rem; line-height: 1.9; margin-top: 1rem; }
+.footer a { color: var(--c-footer-text); }
+
+@media (max-width: 760px) {
+  .bar { padding: 0.8rem 1.25rem; }
+  .bar-logo span { font-size: 0.8rem; letter-spacing: 0.13em; }
+  .hero { padding: 4rem 1.5rem 3.5rem; }
+  .section { padding: 3.25rem 1.5rem; }
+  .blends { grid-template-columns: 1fr; gap: 1.75rem; }
+  .blend img { height: 220px; }
+  .pull { font-size: 1.08rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-logo" href="/">
+    <span class="door-mark" aria-hidden="true"></span>
+    <span>Warm Springs <em>Cellar</em></span>
+  </a>
+  <a class="bar-back" href="/">← The winery</a>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">Warm Springs Cellar</p>
+  <h1>And&nbsp;Coffee</h1>
+  <p class="lede">
+    It may seem an unexpected pairing. It is not: wine and coffee are natural
+    companions, and the people who care about one tend to care about the other.
+  </p>
+  <div class="hero-rule"></div>
+</section>
+
+<section class="section">
+  <div class="inner">
+    <p class="eyebrow">Berkeley, 1966</p>
+    <h2>A stern Dutchman with an unparalleled gift</h2>
+    <p>
+      Robert&rsquo;s journey began in the 1970s, making wine in his Berkeley garage
+      in what was then &mdash; and still is &mdash; known as the Gourmet Ghetto.
+      This North Berkeley enclave birthed California Cuisine, a movement that
+      transformed American food culture.
+    </p>
+    <p>
+      Chez Panisse became the nation&rsquo;s first true farm-to-table gourmet
+      restaurant. The Cheese Board revolutionized artisanal cheese retail. Au
+      Chocolate pioneered the American chocolate truffle. And Peet&rsquo;s Coffee
+      introduced Americans to single-source, richly dark-roasted coffee. It was
+      a cultural happening that rippled across the country &mdash; you can credit
+      Peet&rsquo;s for inspiring the coffee culture that Starbucks later
+      popularized, since the founder of Starbucks trained under Alfred Peet
+      himself.
+    </p>
+    <p>
+      Mr.&nbsp;Peet was a friend and mentor to Robert: a stern Dutchman with an
+      unparalleled gift for selecting and roasting coffee. Robert and his family
+      have been devoted to his craft since he opened his roastery in 1966.
+    </p>
+
+    <p class="pull">
+      Coffee blending mirrors winemaking for good reason. Just as grapes from
+      different regions and varietals express distinct characteristics, so too
+      does coffee from different plantations around the world.
+    </p>
+
+    <p>
+      A thoughtfully crafted blend can be far superior to any single-source
+      coffee. Then comes the roasting &mdash; a deceptively complex art, where
+      time, temperature and movement all play critical roles in achieving the
+      perfect cup.
+    </p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="inner wide">
+    <p class="eyebrow">Two blends</p>
+    <h2>One from each of them</h2>
+    <p style="text-align:center;max-width:34rem;margin:0 auto 2.5rem">
+      Recently, Cecilia and Robert found themselves in the lab, working on wine
+      blends over cups of exceptional coffee. They asked themselves why they
+      should keep the discoveries to themselves.
+    </p>
+
+    <div class="blends">
+      <article class="blend">
+        <img src="/images/robert_rex.jpg" alt="Robert Rex" loading="lazy">
+        <p class="who">Robert Rex</p>
+        <h3>Rex Blend</h3>
+        <p>
+          Gifted with an exceptional palate, Robert created his own blend out of
+          five decades alongside the craft he learned from Alfred Peet.
+        </p>
+      </article>
+
+      <article class="blend">
+        <img src="/images/cecilia-valdivia.jpeg" alt="Cecilia Valdivia" loading="lazy">
+        <p class="who">Cecilia Valdivia</p>
+        <h3>Ceci&rsquo;s Blend</h3>
+        <p>
+          Her own signature blend, developed in the same lab and over the same
+          cups where the wine blends are decided.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="inner">
+    <p class="eyebrow">How it is sent</p>
+    <h2>Whole bean, and nothing else</h2>
+    <p>
+      Both blends are whole bean. There is simply no other way to experience
+      coffee properly, and we would rather send you something right than
+      something convenient.
+    </p>
+    <div class="note">
+      <p>
+        <strong>If you do not already own a grinder, we urge you to invest in
+        one.</strong> Freshly ground coffee makes an incomparable difference.
+        Robert stores his beans in the freezer between refilling the grinder,
+        which keeps them at their best.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section alt getit">
+  <div class="inner">
+    <p class="eyebrow">Where to find it</p>
+    <h2>It travels with the wine</h2>
+    <p>
+      Wine club members receive samples of both blends &mdash; Rex Blend and
+      Ceci&rsquo;s Blend &mdash; with their allocation shipments. Three shipments a
+      year, spring, fall and Christmas, and the coffee comes in the same box.
+    </p>
+    <a class="cta" href="/#join">Join the wine club</a>
+    <p class="soon">
+      Consider this our initial foray into coffee. The blends are not yet sold
+      on their own &mdash; we are excited to see where this goes, and this page
+      is where it will be announced when they are.
+    </p>
+  </div>
+</section>
+
+<footer class="footer">
+  <span class="door-mark" aria-hidden="true"></span>
+  <p class="footer-brand">Warm Springs <span>Cellar</span></p>
+  <p>
+    Glen Ellen, Sonoma Valley, California &middot; EST. 1982<br>
+    1310 Warm Springs Rd, Glen Ellen, CA 95442<br>
+    <a href="mailto:wineclub@warmspringscellar.com">wineclub@warmspringscellar.com</a>
+    &middot; <a href="tel:+17073180167">707.318-0167</a>
+  </p>
+  <p>
+    <a href="/">The winery</a> &middot;
+    <a href="/privacy">Privacy</a> &middot;
+    <a href="/terms">Terms</a><br>
+    &copy; 2026 Warm Springs Cellar. You must be 21+ to purchase wine.
+  </p>
+</footer>
+
+</body>
+</html>
