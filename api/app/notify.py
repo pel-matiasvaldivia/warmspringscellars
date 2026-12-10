@@ -170,7 +170,7 @@ def send_release_notice(mailer: Mailer, member: sqlite3.Row, order: sqlite3.Row,
     # question that has no interesting answer.
     freight = f"${carriage / 100:,.2f}" if carriage else "included"
 
-    rows = [(f"Wine ({tier.bottles} bottles)", wine),
+    rows = [(f"{tier.name} ({tier.units})", wine),
             ("Shipping", freight),
             ("Total", total)]
     width = max(len(label) for label, _ in rows)
@@ -197,7 +197,7 @@ needed. If everything is right, there is nothing to do.
 and we will charge your card in about two weeks.</p>
 <table role="presentation" style="font:13px/1.8 system-ui,sans-serif;color:#5c4650;
  border-top:1px solid #e2d8d0;border-bottom:1px solid #e2d8d0;padding:10px 0;width:100%">
-<tr><td style="color:#9a8890">Wine ({tier.bottles} bottles)</td><td align="right">{wine}</td></tr>
+<tr><td style="color:#9a8890">{_plain(tier.name)} ({tier.units})</td><td align="right">{wine}</td></tr>
 <tr><td style="color:#9a8890">Shipping</td><td align="right">{freight}</td></tr>
 <tr><td style="color:#9a8890">Total</td><td align="right"><strong>{total}</strong></td></tr>
 </table>

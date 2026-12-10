@@ -86,8 +86,11 @@
     Choose the one that suits your table — you can change it later, and you can
     skip a season whenever you need to.
   </p>
+  {# The cadence belongs to the tier now — wine three times a year, coffee
+     twelve — so the strip states the range the offer actually holds rather
+     than one number that would be wrong for half of it. #}
   <div class="summary-strip">
-    <span>{{ catalogue.shipments_per_year }} shipments a year</span>
+    <span>{{ cadence }}</span>
     <span>Cancel after three shipments</span>
     <span>Invitation open until {{ expires_on }}</span>
   </div>
@@ -112,7 +115,9 @@
           <div class="count serif">Inner<br>Circle</div>
         {% else %}
           <div class="count">{{ tier.bottles }}</div>
-          <div class="unit">Bottles</div>
+          {# Pounds for the coffee. The disc is the first thing a member
+             reads on this page, and it must not promise bottles. #}
+          <div class="unit">{{ (tier.unit ~ 's') | title }}</div>
         {% endif %}
       </div>
     </div>
@@ -130,7 +135,8 @@
     <p class="price">
       {{ tier.price }}
       <small>
-        per shipment &middot; plus shipping
+        {% if tier.is_wine %}per shipment &middot; plus shipping
+        {% else %}a month &middot; shipping included{% endif %}
       </small>
     </p>
 
@@ -149,8 +155,8 @@
 <div class="notice">
   <strong>What happens next.</strong> You leave a card at our payment provider — it
   never touches this site. <strong>Nothing is charged today.</strong> We take payment
-  when a release goes out, because that is when we know there is wine to send, and we
-  write two weeks before every one so you can change quantities or skip.
+  when a shipment goes out, because that is when we know there is something to
+  send, and we write two weeks before every one so you can change quantities or skip.
   {% if not payments_live %}
   <br><br><em>This installation is running without payment credentials, so
   checkout is simulated and no money will move.</em>

@@ -860,8 +860,8 @@ body {
    honestly and send the visitor to /coffee for the rest. */
 .coffee-band { background: var(--c-bg-warm); }
 .coffee-two {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
-  max-width: 48rem; margin: 2.75rem auto 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+  max-width: 60rem; margin: 2.75rem auto 0;
 }
 .coffee-one {
   display: block; text-decoration: none; text-align: center;
@@ -887,11 +887,23 @@ body {
   display: block; margin-top: 0.9rem; font-size: 0.86rem; line-height: 1.7;
   color: var(--c-text-secondary); font-style: italic;
 }
+/* A blend that is announced and not yet poured. Not in the italic of a
+   tasting note, because it is not one: the same small-caps the rest of the
+   site uses for a label, so nobody reads it as a flavour. */
+.coffee-notes.soon {
+  font-style: normal; font-size: 0.62rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--c-text-muted);
+}
 .coffee-cta { text-align: center; margin-top: 2rem; }
 .coffee-cta a {
   font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
   text-decoration: none; color: var(--c-wine);
   border-bottom: 1px solid var(--c-wine); padding-bottom: 0.25rem;
+}
+/* Three across needs the room. Two then one, rather than squeezing three
+   into a column the notes cannot wrap inside of. */
+@media (max-width: 940px) {
+  .coffee-two { grid-template-columns: 1fr 1fr; max-width: 42rem; }
 }
 @media (max-width: 680px) {
   .coffee-two { grid-template-columns: 1fr; gap: 1rem; }
@@ -2487,7 +2499,8 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
     <p class="section-prose">
       Robert learned the craft from Alfred Peet himself, in the Berkeley of the
       1960s. Blending coffee is the same problem as blending wine, so Cecilia
-      and Robert each built one. Whole bean, a bag a month.
+      and Robert each built one, with a decaf on the way. Whole bean, a bag a
+      month.
     </p>
     <div class="coffee-two">
       <a class="coffee-one" href="/coffee">
@@ -2503,6 +2516,12 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <span class="coffee-roast">Dark roast</span>
         <span class="coffee-notes">Bittersweet dark chocolate, warm spice,
           caramelized brown sugar</span>
+      </a>
+      <a class="coffee-one" href="/coffee">
+        <span class="coffee-who">Richard Deane</span>
+        <span class="coffee-name">Richard Deane Blend</span>
+        <span class="coffee-roast">Decaf</span>
+        <span class="coffee-notes soon">Coming soon</span>
       </a>
     </div>
     <p class="coffee-cta"><a href="/coffee">The coffee &rarr;</a></p>
@@ -2791,6 +2810,8 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
         <option value="tasting-case">The Tasting Case &mdash; 3 bottles, three times a year</option>
         <option value="founders-reserve">The Founder's Reserve &mdash; 6 bottles, three times a year</option>
         <option value="full-case">The Full Case &mdash; 12 bottles, three times a year</option>
+        <option value="coffee-two-pound">Two Pounds &mdash; coffee, whole bean, every month</option>
+        <option value="coffee-three-pound">Three Pounds &mdash; coffee, whole bean, every month</option>
         <!-- tier-options:end -->
         </select>
         <label for="f-tier">Preferred Allocation</label>

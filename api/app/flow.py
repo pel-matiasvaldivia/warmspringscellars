@@ -81,7 +81,14 @@ class Address:
     postcode: str
 
     @classmethod
-    def parse(cls, data: dict) -> "Address":
+    def parse(cls, data: dict, wine: bool = True) -> "Address":
+        """`wine` is whether this address will ever receive a bottle.
+
+        It defaults to True so that every caller that has not thought about
+        it gets the stricter check, which is the safe way round: the cost of
+        a wrong True is a customer told to write to us, and the cost of a
+        wrong False is wine sent where the winery has no permit.
+        """
         def field(name: str) -> str:
             return " ".join(str(data.get(name) or "").split())
 
@@ -93,11 +100,15 @@ class Address:
             raise FlowError("We need the street, the city, the state and the ZIP code.")
         if PO_BOX.search(line1) or PO_BOX.search(line2):
             raise FlowError(
-                "Wine has to be signed for by someone over 21, so a carrier "
-                "cannot deliver it to a PO box. Please give us a street address "
-                "— home or work, whichever suits you."
+                "Our carrier cannot deliver to a PO box — wine has to be "
+                "signed for by someone over 21, and the coffee travels the "
+                "same way. Please give us a street address — home or work, "
+                "whichever suits you."
             )
-        if state not in SHIPPABLE_STATES:
+        # Only wine needs a licence. A coffee-only member in a state the
+        # winery cannot ship wine to is an ordinary customer, and refusing
+        # them was turning away business the law never objected to.
+        if wine and state not in SHIPPABLE_STATES:
             raise FlowError(f"We are not licensed to ship wine to {state} yet.")
         if not POSTCODE.match(postcode):
             raise FlowError("That ZIP code does not look right — five digits, or ZIP+4.")
@@ -251,16 +262,23 @@ class Flow:
         if "@" not in email or "." not in email.split("@")[-1]:
             raise FlowError("that email address does not look right")
 
+        tier_key = (data.get("tier_interest") or "").strip() or None
+        tier = catalogue().get(tier_key) if tier_key else None
+        if tier_key and tier is None:
+            raise FlowError("that allocation does not exist")
+
+        # Read AFTER the tier, because what the state has to pass depends on
+        # what was asked for. Somebody who wants coffee is not asking the
+        # winery to ship wine anywhere, and the licence has nothing to say
+        # about them. Asking for nothing in particular is still treated as
+        # wine: it is the club this form is the front of.
         state = str(data["state"]).strip()
-        if state not in SHIPPABLE_STATES:
+        if (tier is None or tier.is_wine) and state not in SHIPPABLE_STATES:
             raise FlowError(
                 f"we are not licensed to ship wine to {state} yet. "
-                "Write to us and we will tell you the moment that changes."
+                "Write to us and we will tell you the moment that changes. "
+                "The coffee we can send anywhere in the country, today."
             )
-
-        tier_key = (data.get("tier_interest") or "").strip() or None
-        if tier_key and catalogue().get(tier_key) is None:
-            raise FlowError("that allocation does not exist")
 
         with self.db.transaction() as con:
             # A second request from the same address while one is open is the
@@ -295,17 +313,32 @@ class Flow:
 
     def approve_application(self, app_id: int, actor: str,
                             allowed_tiers: list[str] | None = None) -> tuple[int, str]:
-        """Approve, and open an offer. Returns (offer_id, url)."""
-        allowed_tiers = allowed_tiers or [t.key for t in catalogue().selectable]
-        unknown = [k for k in allowed_tiers if catalogue().get(k) is None]
-        if unknown:
-            raise FlowError("unknown tiers: " + ", ".join(unknown))
-        if not allowed_tiers:
-            raise FlowError("an offer with no tiers is not an offer")
+        """Approve, and open an offer. Returns (offer_id, url).
+
+        With no tiers named, the offer holds everything the applicant may
+        actually have — which is not the same list for everybody any more.
+        Somebody in a state the winery has no wine permit for is offered the
+        coffee and nothing else, rather than a page of allocations that would
+        refuse them at the address step.
+        """
+        if allowed_tiers is not None:
+            unknown = [k for k in allowed_tiers if catalogue().get(k) is None]
+            if unknown:
+                raise FlowError("unknown tiers: " + ", ".join(unknown))
+            if not allowed_tiers:
+                raise FlowError("an offer with no tiers is not an offer")
 
         with self.db.transaction() as con:
             app = _require(con, "application", app_id)
             guard("application", app["status"], "approved")
+
+            if allowed_tiers is None:
+                allowed_tiers = [
+                    t.key for t in catalogue().selectable
+                    if not t.is_wine or (app["state"] or "") in SHIPPABLE_STATES
+                ]
+                if not allowed_tiers:
+                    raise FlowError("an offer with no tiers is not an offer")
 
             expires = datetime.now(timezone.utc) + timedelta(days=self.settings.offer_days)
             con.execute(
@@ -781,12 +814,20 @@ class Flow:
         reference = f"WSC-{year}-{number:04d}"
 
         subtotal = tier.price_cents
-        # Carriage is priced per destination and then the tier's credit comes
-        # off it, so two members on the same tier pay different shipping and
-        # the winery gives away the same amount to each.
         member = _require(con, "membership", membership_id)
-        shipping = carriage_billed(
-            member["ship_state"] or "", tier.bottles, tier.shipping_credit_cents)
+        if tier.is_wine:
+            # Carriage is priced per destination and then the tier's credit
+            # comes off it, so two members on the same tier pay different
+            # shipping and the winery gives away the same amount to each.
+            shipping = carriage_billed(
+                member["ship_state"] or "", tier.bottles, tier.shipping_credit_cents)
+        else:
+            # Coffee bills none. The rate sheet in shipping.py is Crown's, for
+            # wine, priced by the bottle — running three pounds of beans
+            # through it would invent a number from a table that has never
+            # seen a bag of coffee. The monthly price is what the member pays
+            # and the page says so.
+            shipping = 0
         # Tax is not computed. DTC wine tax depends on the destination and is
         # not something to guess at — see FLOW.md.
         tax = 0
@@ -803,7 +844,7 @@ class Flow:
         con.execute(
             "INSERT INTO order_line (order_id, description, quantity, unit_cents, total_cents)"
             " VALUES (?, ?, ?, ?, ?)",
-            (order_id, f"{tier.name} — {tier.bottles} bottles", 1, subtotal, subtotal),
+            (order_id, f"{tier.name} — {tier.units}", 1, subtotal, subtotal),
         )
         if shipping:
             con.execute(

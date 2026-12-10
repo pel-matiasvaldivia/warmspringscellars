@@ -323,6 +323,11 @@ def test_the_credits_the_club_actually_offers():
     """Glen Ellen is the usual case, so these are the figures the desk sees."""
     from app.catalogue import catalogue
 
+    # Wine only, and that restriction is the point rather than housekeeping:
+    # this sheet is Crown's, priced by the bottle, and a coffee tier run
+    # through it would come back with a number invented out of a table that
+    # has never seen a bag of beans. A coffee order bills no carriage at all
+    # — see test_flow.test_coffee_is_not_charged_wine_freight.
     paid = {t.key: billed("California", t.bottles, t.shipping_credit_cents)
-            for t in catalogue().tiers}
+            for t in catalogue().tiers if t.is_wine}
     assert paid == {"tasting-case": 3600, "founders-reserve": 2600, "full-case": 1700}
