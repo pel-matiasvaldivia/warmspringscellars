@@ -252,8 +252,17 @@ p + p { margin-top: 1.1rem; }
 .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
          max-width: 34rem; margin: 2rem auto 0; }
 .size {
+  display: block; text-decoration: none;
   background: var(--c-surface); border: 1px solid var(--c-border);
   box-shadow: var(--shadow-card); padding: 1.75rem 1.5rem; text-align: center;
+  transition: box-shadow 0.4s, transform 0.4s;
+}
+.size:hover { transform: translateY(-3px);
+  box-shadow: 0 2px 8px rgba(92,0,55,0.09), 0 10px 28px rgba(92,0,55,0.06); }
+.size span { display: block; }
+.size .choose {
+  margin-top: 1.1rem; font-size: 0.64rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--c-wine);
 }
 .size .oz {
   font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
@@ -524,31 +533,33 @@ p + p { margin-top: 1.1rem; }
     </p>
 
     <div class="sizes">
-      <div class="size">
-        <p class="oz">16 oz bag</p>
-        <p class="price">$21</p>
-        <p class="per">a month</p>
-      </div>
-      <div class="size">
-        <p class="oz">14 oz bag</p>
-        <p class="price">$18.50</p>
-        <p class="per">a month</p>
-      </div>
+      <a class="size" href="/?tier=coffee-two-pound#join">
+        <span class="oz">Two pounds</span>
+        <span class="price">$42</span>
+        <span class="per">a month &middot; shipping included</span>
+        <span class="choose">Choose this &rarr;</span>
+      </a>
+      <a class="size" href="/?tier=coffee-three-pound#join">
+        <span class="oz">Three pounds</span>
+        <span class="price">$63</span>
+        <span class="per">a month &middot; shipping included</span>
+        <span class="choose">Choose this &rarr;</span>
+      </a>
     </div>
 
     <ol class="steps">
-      <li>Pick <b>Cecilia&rsquo;s Blend</b> or <b>Robert&rsquo;s Blend</b>.</li>
-      <li>Pick the 16&nbsp;oz or the 14&nbsp;oz bag.</li>
-      <li>It comes every month until you say otherwise.</li>
+      <li>Pick <b>Two Pounds</b> or <b>Three Pounds</b> on the form.</li>
+      <li>Leave a card. <b>Nothing is charged when you join.</b></li>
+      <li>A bag arrives every month, and you tell us which blend.</li>
     </ol>
 
     <p>
-      <a class="cta" href="mailto:wineclub@warmspringscellar.com?subject=Coffee%20membership&amp;body=Blend%20(Cecilia%E2%80%99s%20or%20Robert%E2%80%99s)%3A%20%0D%0ABag%20size%20(16oz%20or%2014oz)%3A%20%0D%0AName%3A%20%0D%0AShipping%20address%3A%20%0D%0A">Reserve a monthly bag</a>
+      <a class="cta" href="/?tier=coffee-two-pound#join">Start a coffee membership</a>
     </p>
     <p class="soon">
-      The coffee membership is opening now and is taken by email while the
-      online sign-up is being built &mdash; write to us, or telephone
-      <a href="tel:+17073180167">707.318-0167</a>, and Cecilia will set it up.
+      Change the blend, pause or stop whenever you like &mdash; write to us or
+      telephone <a href="tel:+17073180167">707.318-0167</a>. The coffee goes
+      anywhere in the country; only the wine is licensed state by state.
     </p>
   </div>
 </section>
