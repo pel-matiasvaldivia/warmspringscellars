@@ -46,13 +46,32 @@
     "months are what the despatch screens count from. Nothing bills on an",
     "interval any more: a member saves a card when they join and the club",
     "charges it when a release goes out, so these three dates are the whole",
-    "calendar and there is no second one inside Stripe to keep in step."
+    "calendar and there is no second one inside Stripe to keep in step.",
+    "",
+    "TWO THINGS ARE SOLD HERE NOW, and `kind` says which. Wine ships three",
+    "times a year and coffee once a month, so the calendar cannot be one",
+    "global pair of numbers any more: `calendars` holds one per kind and",
+    "shipments_per_year / shipment_months are kept as the wine ones because",
+    "/api/catalogue has always served them and a page may still read them.",
+    "",
+    "Coffee is NOT wine in three ways that cost money or customers if they",
+    "are missed. Its carriage is not on the UPS wine sheet — a pound of",
+    "beans is not a bottle — so a coffee order bills no freight and the",
+    "price is what the member pays. Nobody needs a licence to post coffee,",
+    "so the licensed-states check does not run for a coffee-only member.",
+    "And the invoice says pounds rather than bottles.",
+    "",
+    "COFFEE PRICES ARE $42 and $63 a month, Matias's decision of December",
+    "2026, carried over at the same $1.31 an ounce as the 16oz bag the",
+    "coffee page advertises: 2 lb is 32oz and 3 lb is 48oz."
   ],
-
   "currency": "usd",
   "shipments_per_year": 3,
-  "shipment_months": [4, 10, 12],
-
+  "shipment_months": [
+    4,
+    10,
+    12
+  ],
   "tiers": [
     {
       "key": "tasting-case",
@@ -69,7 +88,9 @@
         "3 bottles per shipment, from the current release",
         "Three shipments a year (Spring, Fall &amp; Christmas)",
         "2 complimentary tastings per visit, three visits a year"
-      ]
+      ],
+      "kind": "wine",
+      "unit": "bottle"
     },
     {
       "key": "founders-reserve",
@@ -89,7 +110,9 @@
         "Annual harvest dinner with Cecilia",
         "First access to single-barrel selections",
         "$20 OFF on shipping"
-      ]
+      ],
+      "kind": "wine",
+      "unit": "bottle"
     },
     {
       "key": "full-case",
@@ -108,7 +131,76 @@
         "6 complimentary tastings per visit, three visits a year",
         "Annual harvest dinner with Cecilia",
         "$40 OFF on shipping"
+      ],
+      "kind": "wine",
+      "unit": "bottle"
+    },
+    {
+      "key": "coffee-two-pound",
+      "name": "Two Pounds",
+      "label": "Coffee, Monthly",
+      "kind": "coffee",
+      "unit": "pound",
+      "bottles": 2,
+      "discount_pct": 0,
+      "price_cents": 4200,
+      "shipping_credit_cents": 0,
+      "invite_only": false,
+      "featured": false,
+      "summary": "Two pounds of whole bean every month, either blend, carriage included.",
+      "benefits": [
+        "2 lb of whole bean a month",
+        "Cecilia&rsquo;s Blend or Robert&rsquo;s Blend, your choice each month",
+        "Twelve deliveries a year",
+        "Shipping included"
+      ]
+    },
+    {
+      "key": "coffee-three-pound",
+      "name": "Three Pounds",
+      "label": "Coffee, Monthly",
+      "kind": "coffee",
+      "unit": "pound",
+      "bottles": 3,
+      "discount_pct": 0,
+      "price_cents": 6300,
+      "shipping_credit_cents": 0,
+      "invite_only": false,
+      "featured": false,
+      "summary": "Three pounds of whole bean every month, either blend, carriage included.",
+      "benefits": [
+        "3 lb of whole bean a month",
+        "Cecilia&rsquo;s Blend or Robert&rsquo;s Blend, your choice each month",
+        "Twelve deliveries a year",
+        "Shipping included"
       ]
     }
-  ]
+  ],
+  "calendars": {
+    "wine": {
+      "shipments_per_year": 3,
+      "months": [
+        4,
+        10,
+        12
+      ]
+    },
+    "coffee": {
+      "shipments_per_year": 12,
+      "months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  }
 }

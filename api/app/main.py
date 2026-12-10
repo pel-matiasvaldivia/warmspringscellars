@@ -32,7 +32,7 @@ from .accounting import queue as ledger_queue
 from .accounting.quickbooks import new_state
 from . import campaign
 from . import shelf
-from .catalogue import catalogue
+from .catalogue import COFFEE, WINE, catalogue
 from .config import SHIPPABLE_STATES, UNLICENSED_STATES, settings
 from .db import Database, log
 from .flow import ALLOWED, Address, Flow, FlowError
@@ -178,7 +178,10 @@ def api_catalogue() -> dict:
         "currency": cat.currency,
         "shipments_per_year": cat.shipments_per_year,
         "tiers": [
-            {"key": t.key, "name": t.name, "label": t.label, "bottles": t.bottles,
+            {"key": t.key, "name": t.name, "label": t.label,
+             "kind": t.kind, "unit": t.unit, "units": t.units,
+             "shipments_per_year": cat.calendar(t.kind)[0],
+             "bottles": t.bottles,
              "discount_pct": t.discount_pct, "price_cents": t.price_cents,
              "shipping_credit_cents": t.shipping_credit_cents,
              "invite_only": t.invite_only,
@@ -361,6 +364,29 @@ def offer_problem(request: Request, message: str) -> HTMLResponse:
     )
 
 
+def cadence_of(tiers) -> str:
+    """How often what is on offer arrives, for the strip at the top.
+
+    An offer can hold wine, coffee, or both, and they do not share a
+    calendar. One sentence for one kind; both named when both are there,
+    because "3 shipments a year" over a page that includes a monthly coffee
+    is the kind of wrong a member only discovers from their statement.
+    """
+    cat = catalogue()
+    kinds = []
+    for kind in (WINE, COFFEE):
+        if any(t.kind == kind for t in tiers):
+            kinds.append((kind, cat.calendar(kind)[0]))
+    if not kinds:
+        return f"{cat.shipments_per_year} shipments a year"
+    if len(kinds) == 1:
+        per_year = kinds[0][1]
+        return "One a month" if per_year == 12 else f"{per_year} shipments a year"
+    return " · ".join(
+        ("coffee monthly" if per_year == 12 else f"{kind} {per_year} times a year")
+        for kind, per_year in kinds)
+
+
 @app.get("/club/offer/{token}", response_class=HTMLResponse)
 def show_offer(request: Request, token: str) -> HTMLResponse:
     try:
@@ -371,7 +397,8 @@ def show_offer(request: Request, token: str) -> HTMLResponse:
     return templates.TemplateResponse(
         request, "offer.html",
         {"token": token, "offer": offer, "application": application, "tiers": tiers,
-         "catalogue": catalogue(), "expires_on": offer["expires_at"][:10],
+         "catalogue": catalogue(), "cadence": cadence_of(tiers),
+         "expires_on": offer["expires_at"][:10],
          "cancelled": request.query_params.get("checkout") == "cancelled",
          "error": request.query_params.get("error"),
          "payments_live": payments.live},
@@ -446,7 +473,8 @@ async def start_checkout(request: Request, token: str) -> Response:
 
     data = {key: str(value) for key, value in form.items()}
     try:
-        address = Address.parse(data)
+        # The licence is about wine, and `chosen` is what they picked.
+        address = Address.parse(data, wine=chosen.is_wine)
         url = flow.start_card_setup(token, tier_key, address)
     except FlowError as exc:
         # Back to the form with what they typed. A redirect carrying the error
@@ -966,9 +994,17 @@ def admin_ask_for_a_card(membership_id: int,
 async def admin_membership_address(request: Request, membership_id: int,
                                    actor: str = Depends(require_admin)) -> RedirectResponse:
     form = await request.form()
+    # What this member is owed decides whether their new address has to be in
+    # a licensed state. Unknown tier falls through as wine, which is the
+    # stricter of the two and the right way to be wrong.
+    row = db.one("SELECT tier_key FROM membership WHERE id = ?", (membership_id,))
+    tier = catalogue().get(row["tier_key"]) if row else None
     try:
-        flow.change_address(membership_id,
-                            Address.parse({k: str(v) for k, v in form.items()}), actor)
+        flow.change_address(
+            membership_id,
+            Address.parse({k: str(v) for k, v in form.items()},
+                          wine=tier is None or tier.is_wine),
+            actor)
     except FlowError as exc:
         return RedirectResponse(f"/admin/memberships?done=Not saved: {exc}", status_code=303)
     return RedirectResponse("/admin/memberships?done=Address changed.", status_code=303)

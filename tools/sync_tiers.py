@@ -43,10 +43,13 @@ def card(tier: dict) -> str:
     if tier["featured"]:
         classes += " featured"
     price = dollars(tier["price_cents"])
-    # No figure: what a box costs to send depends on where it goes, and a
-    # number on a public page is a promise made to every state at once. What
-    # each tier takes off that price is its own bullet.
-    shipping = "per shipment &middot; plus shipping"
+    # No figure for wine: what a box costs to send depends on where it goes,
+    # and a number on a public page is a promise made to every state at once.
+    # What each tier takes off that price is its own bullet. Coffee bills no
+    # carriage at all, so it can say the whole price outright.
+    shipping = ("a month &middot; shipping included"
+                if tier.get("kind") == "coffee"
+                else "per shipment &middot; plus shipping")
     benefits = "\n".join(f"          <li>{b}</li>" for b in tier["benefits"])
 
     if tier["invite_only"]:
@@ -66,21 +69,47 @@ def card(tier: dict) -> str:
       </div>"""
 
 
-def options(tiers: list[dict]) -> str:
-    """The allocation select on the request form: what a visitor may ask for."""
-    rows = [
-        f'        <option value="{t["key"]}">{t["name"]} &mdash; '
-        f'{t["bottles"]} bottles, {{n}} a year</option>'
-        for t in tiers if not t["invite_only"]
-    ]
+HOW_OFTEN = {1: "once", 2: "twice", 3: "three times", 4: "four times"}
+
+
+def how_often(per_year: int) -> str:
+    return HOW_OFTEN.get(per_year, f"{per_year} times")
+
+
+def options(tiers: list[dict], calendars: dict) -> str:
+    """The allocation select on the request form: what a visitor may ask for.
+
+    Two kinds sit in the one list now, each with its own unit and its own
+    calendar, and both are read from the catalogue rather than written here.
+    A visitor choosing between six bottles three times a year and two pounds
+    a month has to be able to see which is which from the line itself.
+    """
+    rows = []
+    for t in tiers:
+        if t["invite_only"]:
+            continue
+        kind = t.get("kind", "wine")
+        unit = t.get("unit", "bottle")
+        count = t["bottles"]
+        units = f'{count} {unit}{"" if count == 1 else "s"}'
+        per_year = calendars.get(kind, {}).get("shipments_per_year", 3)
+        when = "every month" if per_year == 12 else f"{how_often(per_year)} a year"
+        # The coffee tiers are named for their size, so repeating it would
+        # read "Two Pounds — 2 pounds". What the line has to settle instead
+        # is which of the two things the visitor is choosing.
+        what = "coffee, whole bean" if kind == "coffee" else units
+        rows.append(f'        <option value="{t["key"]}">{t["name"]} &mdash; '
+                    f'{what}, {when}</option>')
     return "\n".join(rows)
 
 
 def build(catalogue: dict) -> tuple[str, str]:
-    per_year = {1: "once", 2: "twice", 3: "three times", 4: "four times"}.get(
-        catalogue["shipments_per_year"], f"{catalogue['shipments_per_year']} times")
-    cards = "\n\n".join(card(t) for t in catalogue["tiers"])
-    opts = options(catalogue["tiers"]).replace("{n}", per_year)
+    # The allocation cards are the wine club's. Coffee has its own page and
+    # its own card there; putting a bag of beans in the middle of a row about
+    # bottles would say the club is one thing when it is two.
+    cards = "\n\n".join(card(t) for t in catalogue["tiers"]
+                        if t.get("kind", "wine") == "wine")
+    opts = options(catalogue["tiers"], catalogue.get("calendars", {}))
     return cards, opts
 
 
