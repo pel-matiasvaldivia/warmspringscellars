@@ -34,15 +34,22 @@ sys.path.insert(0, str(ROOT))
 from app.catalogue import COFFEE, WINE, catalogue                  # noqa: E402
 from app.config import SHIPPABLE_STATES, UNLICENSED_STATES         # noqa: E402
 
-from .test_flow import apply_, join, plan_release                  # noqa: E402
+from .test_flow import SHUT_STATE, apply_, join, plan_release, shut  # noqa: E402
 
 ADMIN = ("cellar", "test-password")
 COFFEE_TIER = "coffee-two-pound"
 WINE_TIER = "founders-reserve"
 
-# A state the winery has no wine permit for, taken from the list rather than
-# written down here: the day a permit arrives, this test must follow it.
-DRY_STATE = sorted(UNLICENSED_STATES)[0]
+# A state with no wine permit. This used to be read off UNLICENSED_STATES,
+# on the reasoning that the day a permit arrived the tests should follow it.
+# In December 2026 every permit arrived at once, the list went empty, and
+# reading it stopped being possible — which also meant that the one rule
+# worth testing here, that coffee is not wine, would have gone untested
+# precisely because the winery had done well.
+#
+# So these tests close a state themselves, through the helper in test_flow,
+# and the rule stays covered whatever the paperwork says.
+DRY_STATE = SHUT_STATE
 
 
 @pytest.fixture()
@@ -133,20 +140,24 @@ def test_every_tier_has_a_calendar():
 
 
 # ── the licence is about wine ────────────────────────────────────────────
-def test_coffee_can_be_sent_where_wine_cannot(client):
-    assert DRY_STATE not in SHIPPABLE_STATES
+def test_coffee_can_be_sent_where_wine_cannot(client, monkeypatch):
+    shut(monkeypatch)
+    from app import flow as _flow
+    assert DRY_STATE not in _flow.SHIPPABLE_STATES
     res = apply_for(client, COFFEE_TIER, state=DRY_STATE)
     assert res.status_code == 201, res.text
 
 
-def test_wine_is_still_refused_there(client):
+def test_wine_is_still_refused_there(client, monkeypatch):
+    shut(monkeypatch)
     res = apply_for(client, WINE_TIER, state=DRY_STATE)
     assert res.status_code == 400
     assert "not licensed" in res.text
 
 
-def test_asking_for_nothing_in_particular_is_still_treated_as_wine(client):
+def test_asking_for_nothing_in_particular_is_still_treated_as_wine(client, monkeypatch):
     """The form is the wine club's front door; the strict rule is the default."""
+    shut(monkeypatch)
     res = client.post("/api/applications", json={
         "first_name": "Ada", "last_name": "Byron", "email": "b@example.com",
         "state": DRY_STATE, "city": "Nowhere",
@@ -154,8 +165,9 @@ def test_asking_for_nothing_in_particular_is_still_treated_as_wine(client):
     assert res.status_code == 400
 
 
-def test_a_dry_state_is_offered_the_coffee_and_not_the_wine(client):
+def test_a_dry_state_is_offered_the_coffee_and_not_the_wine(client, monkeypatch):
     """Otherwise the offer page lists allocations that refuse them later."""
+    shut(monkeypatch)
     app_id = apply_for(client, COFFEE_TIER, state=DRY_STATE).json()["application_id"]
     client.main.flow.approve_application(app_id, "cellar")
     assert offered(client, app_id) == ["coffee-two-pound", "coffee-three-pound"]
@@ -167,7 +179,8 @@ def test_a_licensed_state_is_offered_everything(client):
     assert len(offered(client, app_id)) == 5
 
 
-def test_a_coffee_address_in_a_dry_state_is_accepted(client):
+def test_a_coffee_address_in_a_dry_state_is_accepted(client, monkeypatch):
+    shut(monkeypatch)
     from app.flow import Address
     data = {"ship_line1": "1 Main St", "ship_city": "Nowhere",
             "ship_state": DRY_STATE, "ship_postcode": "99999"}
@@ -176,8 +189,9 @@ def test_a_coffee_address_in_a_dry_state_is_accepted(client):
         Address.parse(data, wine=True)
 
 
-def test_the_stricter_check_is_the_default(client):
+def test_the_stricter_check_is_the_default(client, monkeypatch):
     """A caller that has not thought about it must get the safe answer."""
+    shut(monkeypatch)
     from app.flow import Address, FlowError
     with pytest.raises(FlowError):
         Address.parse({"ship_line1": "1 Main St", "ship_city": "Nowhere",

@@ -23,6 +23,50 @@ sys.path.insert(0, str(ROOT))
 
 ADMIN = ("cellar", "test-password")
 
+# A state to pretend the winery has no permit for.
+#
+# UNLICENSED_STATES went empty in December 2026 when the last permits came
+# through, and every test of the licence check was written against whichever
+# name happened to be shut at the time — so they all passed by accident of
+# the winery's paperwork, and all broke together the day it was finished.
+#
+# The check itself has to stay tested: the machinery is still wired into the
+# form, the application, the address and the waiting list, and the day a
+# permit lapses it has to work. So these tests make their own closed state
+# instead of borrowing one.
+SHUT_STATE = "Arkansas"
+
+
+def shut(monkeypatch, state: str = SHUT_STATE) -> None:
+    """Close a state for the duration of one test.
+
+    Each module imported the two names rather than the module, so each holds
+    its own reference and each has to be patched — which is this helper's
+    whole reason to exist, and what editing config.py does for real.
+    """
+    config = sys.modules["app.config"]
+    closed = config.UNLICENSED_STATES | {state}
+    open_ = config.SHIPPABLE_STATES - {state}
+    for module in ("app.config", "app.flow", "app.main"):
+        mod = sys.modules[module]
+        if hasattr(mod, "SHIPPABLE_STATES"):
+            monkeypatch.setattr(mod, "SHIPPABLE_STATES", open_)
+        if hasattr(mod, "UNLICENSED_STATES"):
+            monkeypatch.setattr(mod, "UNLICENSED_STATES", closed)
+
+
+def reopen(monkeypatch, state: str = SHUT_STATE) -> None:
+    """The permit arrives mid-test: undo `shut` for that one state."""
+    config = sys.modules["app.config"]
+    closed = config.UNLICENSED_STATES - {state}
+    open_ = config.SHIPPABLE_STATES | {state}
+    for module in ("app.config", "app.flow", "app.main"):
+        mod = sys.modules[module]
+        if hasattr(mod, "SHIPPABLE_STATES"):
+            monkeypatch.setattr(mod, "SHIPPABLE_STATES", open_)
+        if hasattr(mod, "UNLICENSED_STATES"):
+            monkeypatch.setattr(mod, "UNLICENSED_STATES", closed)
+
 
 def letters(client, containing: str = "", to: str = "") -> list[str]:
     """The outbox, oldest first, decoded; optionally only the ones that say something.
@@ -245,10 +289,51 @@ def test_request_to_shipment(client):
 
 
 # ── the form's own rules ─────────────────────────────────────────────────
-def test_form_refuses_a_state_we_cannot_ship_to(client):
-    res = client.post("/api/applications", json={**APPLICATION, "state": "Utah"})
+def test_form_refuses_a_state_we_cannot_ship_to(client, monkeypatch):
+    shut(monkeypatch)
+    res = client.post("/api/applications", json={**APPLICATION, "state": SHUT_STATE})
     assert res.status_code == 400
     assert "not licensed" in res.json()["error"]
+
+
+def test_the_page_and_the_server_agree_on_who_is_shut_out():
+    """Two lists, one fact. config.py's own comment warns about this pair.
+
+    index.html turns a closed state into a waiting-list entry before the form
+    is submitted, and the server refuses it afterwards. If they disagree, one
+    of two things happens: a visitor fills in the whole form and is refused by
+    the server with no offer of the waiting list, or they are put on a waiting
+    list for a state we could have shipped to that day.
+    """
+    import re as _re
+    from app.config import UNLICENSED_STATES
+
+    page = (ROOT.parent / "index.html").read_text()
+    match = _re.search(r"var UNLICENSED = \[(.*?)\];", page, _re.S)
+    assert match, "index.html no longer has an UNLICENSED array"
+    on_page = set(_re.findall(r"'([^']+)'", match.group(1)))
+    assert on_page == UNLICENSED_STATES
+
+
+def test_form_accepts_every_state_now_that_the_permits_are_in(client):
+    """The permits all came through in December 2026, so nobody is refused
+    for where they live. The check above is what makes that a fact about the
+    winery's paperwork rather than about the code.
+
+    Asserted on the list and then proved with one request, rather than by
+    posting fifty-one times: the form is rate-limited, and a test that walks
+    the whole alphabet trips it around the letter D and fails for a reason
+    that has nothing to do with licences.
+    """
+    from app.config import SHIPPABLE_STATES, UNLICENSED_STATES, US_STATES
+    assert UNLICENSED_STATES == set()
+    assert SHIPPABLE_STATES == US_STATES
+
+    # Utah is the one to send: it was shut, and Crown's sheet cannot price it
+    # either, so it exercises the fallback in shipping.billed as well.
+    res = client.post("/api/applications",
+                      json={**APPLICATION, "state": "Utah", "email": "ut@example.com"})
+    assert res.status_code == 201, res.text
 
 
 def test_form_requires_a_plausible_email(client):
@@ -426,7 +511,8 @@ WAITING = {"first_name": "Audra", "last_name": "Thomas", "email": "Audra@Example
            "referral": "Replied to the Deerfield letter"}
 
 
-def test_somebody_we_cannot_ship_to_can_ask_to_be_told(client):
+def test_somebody_we_cannot_ship_to_can_ask_to_be_told(client, monkeypatch):
+    shut(monkeypatch)
     res = client.post("/api/waiting", json=WAITING)
     assert res.status_code == 201, res.text
     row = client.main.db.one("SELECT * FROM waiting ORDER BY id DESC")
@@ -441,7 +527,8 @@ def test_somebody_we_cannot_ship_to_can_ask_to_be_told(client):
         "SELECT * FROM event WHERE subject = 'waiting'")]
 
 
-def test_the_waiting_list_refuses_a_state_we_can_already_ship_to(client):
+def test_the_waiting_list_refuses_a_state_we_can_already_ship_to(client, monkeypatch):
+    shut(monkeypatch)
     res = client.post("/api/waiting", json={**WAITING, "state": "California"})
     assert res.status_code == 400
     assert "ask for an allocation instead" in res.json()["error"]
@@ -451,7 +538,9 @@ def test_the_waiting_list_refuses_a_state_we_can_already_ship_to(client):
     assert client.main.db.one("SELECT COUNT(*) AS n FROM waiting")["n"] == 0
 
 
-def test_nobody_is_invited_from_the_waiting_list_while_the_state_is_shut(client):
+def test_nobody_is_invited_from_the_waiting_list_while_the_state_is_shut(
+        client, monkeypatch):
+    shut(monkeypatch)
     waiting_id = client.post("/api/waiting", json=WAITING).json()["waiting_id"]
     res = client.post(f"/admin/waiting/{waiting_id}/invite", auth=ADMIN, follow_redirects=False)
     assert res.status_code == 303
@@ -462,19 +551,13 @@ def test_nobody_is_invited_from_the_waiting_list_while_the_state_is_shut(client)
 
 
 def test_when_the_state_opens_they_join_the_ordinary_queue(client, monkeypatch):
+    shut(monkeypatch)
     waiting_id = client.post("/api/waiting", json=WAITING).json()["waiting_id"]
 
-    # The licence arrives: Arkansas comes out of the unlicensed list. The
-    # modules import the names, so each one that holds a copy is patched —
-    # which is the test's way of doing what editing config.py does for real.
-    config = sys.modules["app.config"]
-    opened = config.SHIPPABLE_STATES | {"Arkansas"}
-    still_shut = config.UNLICENSED_STATES - {"Arkansas"}
-    for module in ("app.config", "app.flow", "app.main"):
-        if hasattr(sys.modules[module], "SHIPPABLE_STATES"):
-            monkeypatch.setattr(sys.modules[module], "SHIPPABLE_STATES", opened)
-        if hasattr(sys.modules[module], "UNLICENSED_STATES"):
-            monkeypatch.setattr(sys.modules[module], "UNLICENSED_STATES", still_shut)
+    # The licence arrives and the state comes back out of the unlicensed
+    # list — the test's way of doing what editing config.py does for real.
+    # This is exactly what happened to all six in December 2026.
+    reopen(monkeypatch)
 
     page = client.get("/admin/waiting", auth=ADMIN)
     assert "Arkansas" in page.text and "open now" in page.text
@@ -496,7 +579,8 @@ def test_when_the_state_opens_they_join_the_ordinary_queue(client, monkeypatch):
     assert client.main.db.one("SELECT COUNT(*) AS n FROM application")["n"] == 1
 
 
-def test_a_row_can_be_taken_off_the_waiting_list(client):
+def test_a_row_can_be_taken_off_the_waiting_list(client, monkeypatch):
+    shut(monkeypatch)
     waiting_id = client.post("/api/waiting", json=WAITING).json()["waiting_id"]
     res = client.post(f"/admin/waiting/{waiting_id}/drop", auth=ADMIN, follow_redirects=False)
     assert res.status_code == 303
@@ -534,15 +618,17 @@ def test_the_address_is_asked_for_before_payment_and_kept(client):
     assert "1204 Warm Springs Road" in client.get("/admin/shipments", auth=ADMIN).text
 
 
-def test_an_address_we_cannot_deliver_to_is_refused_before_money_moves(client):
+def test_an_address_we_cannot_deliver_to_is_refused_before_money_moves(
+        client, monkeypatch):
     apply_(client)
     token = approve(client)
+    shut(monkeypatch)
     for bad, says in [
         ({"ship_line1": "PO Box 417"}, "PO box"),
         ({"ship_line1": "Post Office Box 417"}, "PO box"),
         ({"ship_postcode": "9544"}, "ZIP code"),
         ({"ship_line1": ""}, "We need the street"),
-        ({"ship_state": "Utah"}, "not licensed"),
+        ({"ship_state": SHUT_STATE}, "not licensed"),
     ]:
         res = client.post(f"/club/offer/{token}/checkout",
                           data={"tier_key": "founders-reserve", **ADDRESS, **bad})
@@ -986,10 +1072,16 @@ def test_the_catalogue_is_served_for_the_landing_page(client):
     assert all(t["invite_only"] is False for t in body["tiers"])
 
 
-def test_states_are_the_ones_we_can_ship_to(client):
+def test_states_are_the_ones_we_can_ship_to(client, monkeypatch):
+    from app.config import US_STATES
+    # Every state, because every permit is in hand.
+    assert set(client.get("/api/states").json()["states"]) == US_STATES
+
+    # And the endpoint is still the licence list, not a hardcoded fifty-one.
+    shut(monkeypatch)
     states = client.get("/api/states").json()["states"]
     assert "California" in states
-    assert "Utah" not in states
+    assert SHUT_STATE not in states
 
 
 # ── telling members before the money moves ───────────────────────────────
@@ -1174,10 +1266,11 @@ def test_the_form_writes_back(client):
         assert promise not in told[0].lower(), f"the letter promises {promise!r}"
 
 
-def test_the_form_says_the_harder_thing_to_a_state_we_cannot_reach(client):
+def test_the_form_says_the_harder_thing_to_a_state_we_cannot_reach(client, monkeypatch):
+    shut(monkeypatch)
     res = client.post("/api/waiting", json={
         "first_name": "Ada", "last_name": "Lovelace", "email": "ada@example.com",
-        "state": "Arkansas"})
+        "state": SHUT_STATE})
     assert res.status_code == 201
     told = letters(client, "Arkansas")
     assert len(told) == 1
@@ -1524,9 +1617,10 @@ def test_the_desk_is_told_when_every_application_is_waiting_for_a_person(client)
     assert not any("AUTO_APPROVE_APPLICATIONS" in w for w in on)
 
 
-def test_auto_approval_still_refuses_a_state_with_no_licence(client):
+def test_auto_approval_still_refuses_a_state_with_no_licence(client, monkeypatch):
     """The checks before approval were never the approver's work."""
-    res = _auto(client, email="kentucky@example.com", state="Kentucky")
+    shut(monkeypatch)
+    res = _auto(client, email="shut@example.com", state=SHUT_STATE)
 
     assert res.status_code == 400
     assert client.main.db.one("SELECT COUNT(*) c FROM offer")["c"] == 0
