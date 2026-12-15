@@ -222,14 +222,21 @@ def test_a_coffee_order_bills_no_carriage_and_a_wine_one_does(client):
 
 
 # ── the word on the paperwork ────────────────────────────────────────────
-def test_the_offer_page_says_pounds_and_shipping_included(client):
-    """The first page a coffee member reads must not promise bottles."""
+def test_the_offer_page_says_pounds_and_bills_carriage(client):
+    """The first page a coffee member reads must not promise bottles.
+
+    Nor free carriage. Coffee shipped free until December 2026 and then
+    stopped, and "shipping included" was left behind on this page, on the
+    coffee page and in the catalogue's own benefits — three copies of one
+    promise, which is why there is now a test for each.
+    """
     app_id = apply_(client, tier_interest=COFFEE_TIER)
     token = approve_all(client, app_id)
     page = client.get(f"/club/offer/{token}").text
     assert "Pounds" in page
-    assert "a month &middot; shipping included" in page or \
-           "a month · shipping included" in page
+    assert "a month &middot; plus shipping" in page or \
+           "a month · plus shipping" in page
+    assert "shipping included" not in page.lower()
     assert "there is wine to send" not in page, \
         "the sentence about why we charge late has to cover both"
 
@@ -259,16 +266,22 @@ def test_the_form_offers_both_kinds_and_says_which_is_which():
 
 
 def test_the_coffee_page_sends_people_to_the_form_with_a_real_tier():
-    """The button has to land on a key the select actually has.
+    """The link has to land on a key the select actually has.
 
     It is a hand-written link in a static page to a key in tiers.json, which
-    is exactly the pair that drifts: rename a tier and the button would still
+    is exactly the pair that drifts: rename a tier and the link would still
     scroll to the form, having silently chosen nothing.
+
+    Only the three-pound tier comes through here now. Two pounds checks out
+    on the page through a Stripe Buy Button, and three pounds has no button
+    because the id handed over for it was the Full Case's — see
+    test_buy_buttons.py. The day that button exists, this set shrinks to
+    nothing and the assertion below should go with it.
     """
     import re
     page = (REPO / "pages" / "coffee" / "index.html").read_text()
     wanted = set(re.findall(r'href="/\?tier=([a-z0-9-]+)#join"', page))
-    assert wanted == {"coffee-two-pound", "coffee-three-pound"}
+    assert wanted == {"coffee-three-pound"}
 
     form = (REPO / "index.html").read_text()
     for key in wanted:

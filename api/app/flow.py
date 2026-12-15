@@ -822,11 +822,22 @@ class Flow:
             shipping = carriage_billed(
                 member["ship_state"] or "", tier.bottles, tier.shipping_credit_cents)
         else:
-            # Coffee bills none. The rate sheet in shipping.py is Crown's, for
-            # wine, priced by the bottle — running three pounds of beans
-            # through it would invent a number from a table that has never
-            # seen a bag of coffee. The monthly price is what the member pays
-            # and the page says so.
+            # KNOWN GAP, not a decision. Coffee carriage IS billed as of
+            # December 2026 and the public pages say "plus shipping", but no
+            # coffee rate exists anywhere in this repository to bill it from:
+            # the rate sheet in shipping.py is Crown's, for wine, priced by
+            # the bottle, and running three pounds of beans through a table
+            # that has never seen a bag of coffee would invent a number.
+            #
+            # The pages that take money today are the Buy Buttons, and their
+            # carriage is a shipping rate set on the button inside Stripe,
+            # which never reaches this function. What does reach it is a
+            # coffee order raised through the request form, and that order
+            # goes out with no freight on it — the club absorbs the postage
+            # for those. Give this a rate (a flat monthly figure, or a coffee
+            # table beside shipping.py's) and the gap closes; until then the
+            # zero is a liability the desk should know about rather than a
+            # promise the catalogue makes.
             shipping = 0
         # Tax is not computed. DTC wine tax depends on the destination and is
         # not something to guess at — see FLOW.md.

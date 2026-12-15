@@ -38,22 +38,55 @@ def dollars(cents: int) -> str:
     return f"${cents / 100:,.2f}".removesuffix(".00")
 
 
-def card(tier: dict) -> str:
+def buy_button(tier: dict, stripe: dict) -> str | None:
+    """The Stripe Buy Button for a tier, or None where there is not one.
+
+    None is the answer for two different situations and the caller must treat
+    them the same: a tier nobody has made a button for, and a tier whose
+    button is written down as null because the id handed over was wrong. In
+    both the visitor has to be sent somewhere that works, which is the
+    request form, so neither may fall through to a dead element.
+
+    The key is published deliberately. Stripe's pk_live_ is a publishable
+    key: it opens a checkout and can do nothing else, and putting it in the
+    page is how a Buy Button is meant to work. The secret key is a different
+    string and lives only in the environment.
+    """
+    button = (stripe.get("buttons") or {}).get(tier["key"])
+    if not button:
+        return None
+    key = stripe.get("publishable_key")
+    if not key:
+        raise SystemExit("tiers.json names Buy Buttons but no publishable_key")
+    return (f'<stripe-buy-button buy-button-id="{button}" '
+            f'publishable-key="{key}"></stripe-buy-button>')
+
+
+def card(tier: dict, stripe: dict) -> str:
     classes = "tier-card"
     if tier["featured"]:
         classes += " featured"
     price = dollars(tier["price_cents"])
     # No figure for wine: what a box costs to send depends on where it goes,
     # and a number on a public page is a promise made to every state at once.
-    # What each tier takes off that price is its own bullet. Coffee bills no
-    # carriage at all, so it can say the whole price outright.
-    shipping = ("a month &middot; shipping included"
+    # What each tier takes off that price is its own bullet. Coffee bills
+    # carriage too since December 2026, and its rate lives on the Stripe
+    # button rather than in this repository, so it can no more name a figure
+    # here than wine can.
+    shipping = ("a month &middot; plus shipping"
                 if tier.get("kind") == "coffee"
                 else "per shipment &middot; plus shipping")
     benefits = "\n".join(f"          <li>{b}</li>" for b in tier["benefits"])
 
+    # Three endings, in order of what the visitor can actually do. A button
+    # takes their money now; an invite-only tier takes nothing from anyone;
+    # and a tier with neither still has to go somewhere, so it keeps the link
+    # to the request form it has always had.
+    button = buy_button(tier, stripe)
     if tier["invite_only"]:
         action = '<span class="tier-cta tier-cta--locked">By Invitation</span>'
+    elif button:
+        action = f'<div class="tier-buy">{button}</div>'
     else:
         action = (f'<a href="#join" class="tier-cta" data-tier="{tier["key"]}">'
                   f'Request This Allocation</a>')
@@ -107,7 +140,8 @@ def build(catalogue: dict) -> tuple[str, str]:
     # The allocation cards are the wine club's. Coffee has its own page and
     # its own card there; putting a bag of beans in the middle of a row about
     # bottles would say the club is one thing when it is two.
-    cards = "\n\n".join(card(t) for t in catalogue["tiers"]
+    stripe = catalogue.get("stripe", {})
+    cards = "\n\n".join(card(t, stripe) for t in catalogue["tiers"]
                         if t.get("kind", "wine") == "wine")
     opts = options(catalogue["tiers"], catalogue.get("calendars", {}))
     return cards, opts
