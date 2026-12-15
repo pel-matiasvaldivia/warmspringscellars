@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT))
 from app.catalogue import COFFEE, WINE, catalogue                  # noqa: E402
 from app.config import SHIPPABLE_STATES, UNLICENSED_STATES         # noqa: E402
 
+from .test_buy_buttons import BUTTONS                              # noqa: E402
 from .test_flow import SHUT_STATE, apply_, join, plan_release, shut  # noqa: E402
 
 ADMIN = ("cellar", "test-password")
@@ -279,26 +280,33 @@ def test_the_form_offers_both_kinds_and_says_which_is_which():
     assert "coffee, whole bean, every month" in html
 
 
-def test_the_coffee_page_sends_people_to_the_form_with_a_real_tier():
-    """The link has to land on a key the select actually has.
+def test_both_coffee_sizes_check_out_on_the_coffee_page():
+    """Neither size sends anybody to the form any more.
 
-    It is a hand-written link in a static page to a key in tiers.json, which
-    is exactly the pair that drifts: rename a tier and the link would still
-    scroll to the form, having silently chosen nothing.
+    Two pounds got its Buy Button first and three pounds a week later, once
+    Stripe had an id for it that was not already the Full Case's. While they
+    differed, this test named the one tier still linking to the form; now
+    that neither does, what is worth holding is the state it ended in.
+    """
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    for key in ("coffee-two-pound", "coffee-three-pound"):
+        button = BUTTONS[key]
+        assert button, f"{key} has no Buy Button"
+        assert button in page, f"{key}'s button is not on the coffee page"
 
-    Only the three-pound tier comes through here now. Two pounds checks out
-    on the page through a Stripe Buy Button, and three pounds has no button
-    because the id handed over for it was the Full Case's — see
-    test_buy_buttons.py. The day that button exists, this set shrinks to
-    nothing and the assertion below should go with it.
+
+def test_any_link_the_coffee_page_still_has_names_a_real_tier():
+    """Kept for whatever link comes back.
+
+    A hand-written link in a static page to a key in tiers.json is exactly
+    the pair that drifts: rename a tier and the link would still scroll to
+    the form, having silently chosen nothing. There are none today, and the
+    guard costs nothing until there is one.
     """
     import re
     page = (REPO / "pages" / "coffee" / "index.html").read_text()
-    wanted = set(re.findall(r'href="/\?tier=([a-z0-9-]+)#join"', page))
-    assert wanted == {"coffee-three-pound"}
-
     form = (REPO / "index.html").read_text()
-    for key in wanted:
+    for key in set(re.findall(r'href="/\?tier=([a-z0-9-]+)#join"', page)):
         assert f'<option value="{key}">' in form, f"{key} is not on the form"
         assert catalogue().get(key) is not None, f"{key} is not in the catalogue"
 

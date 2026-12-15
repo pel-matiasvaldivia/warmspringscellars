@@ -209,13 +209,15 @@
       "price_cents above is what the page SAYS. Change one and the other is",
       "now a lie, so change both in the same sitting.",
       "",
-      "coffee-three-pound HAS NO BUTTON. The id handed over for it was the",
-      "same string as the Full Case's, which Stripe cannot mean twice, so it",
-      "was taken for a copy-and-paste and the Full Case kept it (Matias,",
-      "December 2026). Until a real one exists, that tier's card sends the",
-      "visitor to the request form instead — which is why `button` is null",
-      "here rather than absent: the difference between 'no button yet' and",
-      "'tier forgotten' is worth being able to see."
+      "coffee-three-pound got its own button a few days after the rest. The",
+      "id first handed over for it was, character for character, the Full",
+      "Case's; Stripe cannot mean a $550 case of wine and a $63 bag of beans",
+      "with one button, so the Full Case kept it and this tier went without",
+      "until a real one was made (Matias, December 2026). Every tier now has",
+      "one, and nothing on a public page falls back to the request form.",
+      "",
+      "A tier without a button writes `null` here rather than leaving the key",
+      "out, so that 'no button yet' and 'tier forgotten' do not look alike."
     ],
     "publishable_key": "pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO",
     "buttons": {
@@ -223,7 +225,7 @@
       "founders-reserve": "buy_btn_1UlDzrQ4GBPqs6ivhCks43OM",
       "full-case": "buy_btn_1UlDL9Q4GBPqs6ivxm3mRSzf",
       "coffee-two-pound": "buy_btn_1UlDJBQ4GBPqs6ivhMQ9xh5t",
-      "coffee-three-pound": null
+      "coffee-three-pound": "buy_btn_1UmxdoQ4GBPqs6ivR3eTi7zm"
     }
   },
   "calendars": {

@@ -548,11 +548,10 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
       you can change the blend, pause or stop whenever you like.
     </p>
 
-    <!-- Two pounds checks out here; three pounds has no Buy Button yet, so it
-         keeps the link to the request form. The two cards therefore differ on
-         purpose: one is a card with a till in it, the other is still a link.
-         When the three-pound button exists in Stripe, write its id into
-         api/app/tiers.json and give this card the same treatment. -->
+    <!-- Both sizes check out here. The ids are the ones in
+         api/app/tiers.json, and test_buy_buttons.py refuses any that are not
+         — including the two sharing one, which is how the three-pound tier
+         spent its first week with no button at all. -->
     <div class="sizes">
       <div class="size">
         <span class="oz">Two pounds</span>
@@ -565,17 +564,22 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
           ></stripe-buy-button>
         </span>
       </div>
-      <a class="size" href="/?tier=coffee-three-pound#join">
+      <div class="size">
         <span class="oz">Three pounds</span>
         <span class="price">$63</span>
         <span class="per">a month &middot; plus shipping</span>
-        <span class="choose">Ask for this &rarr;</span>
-      </a>
+        <span class="buy">
+          <stripe-buy-button
+            buy-button-id="buy_btn_1UmxdoQ4GBPqs6ivR3eTi7zm"
+            publishable-key="pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO"
+          ></stripe-buy-button>
+        </span>
+      </div>
     </div>
 
     <ol class="steps">
-      <li>Pick your size. <b>Two pounds checks out here</b>; for three, write to us.</li>
-      <li>Pay by card. The first month is charged when you join, then monthly.</li>
+      <li>Pick your size and pay by card, here on this page.</li>
+      <li>The first month is charged when you join, then monthly.</li>
       <li>A bag arrives every month, and you tell us which blend.</li>
     </ol>
     <p class="soon">

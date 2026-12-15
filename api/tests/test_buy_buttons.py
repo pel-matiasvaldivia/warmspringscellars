@@ -100,15 +100,16 @@ def test_the_key_is_publishable_and_not_a_secret():
         "stripe.publishable_key is not a publishable key"
 
 
-def test_the_three_pound_coffee_tier_is_knowingly_without_a_button():
-    """Documented, so that fixing it is a change to a test and not a surprise.
+def test_every_tier_can_be_bought():
+    """No tier is left with nowhere to pay.
 
-    When a real button exists for it, write the id into tiers.json and delete
-    this test along with the form link on the coffee page.
+    This replaces a test that asserted the opposite — that the three-pound
+    coffee tier knowingly had no button, because the id supplied for it was
+    the Full Case's. A real one arrived in December 2026, so the assertion
+    turns over: the gap is closed and must not quietly reopen.
     """
-    assert BUTTONS.get("coffee-three-pound") is None
-    assert '/?tier=coffee-three-pound#join' in COFFEE_PAGE.read_text(), \
-        "the tier with no button must still have somewhere to send people"
+    without = sorted(k for k in keys() if not BUTTONS.get(k))
+    assert not without, f"tiers with no way to buy them: {without}"
 
 
 # ── what the pages carry ─────────────────────────────────────────────────
