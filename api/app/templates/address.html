@@ -55,8 +55,14 @@
   <div class="chosen">
     <div>
       <div class="what">{{ tier.name }}</div>
-      <div class="how-much">{{ tier.bottles }} bottles · {{ tier.price }} per shipment,
-        shipping included</div>
+      {# Two fixes in one line. "bottles" was hardcoded, so a coffee member
+         was told they were getting pounds of bottles; and "shipping
+         included" was never true for wine, which has billed carriage less
+         the tier's credit since November 2026. Both now come from the tier
+         rather than from this file. #}
+      <div class="how-much">{{ tier.units }} · {{ tier.price }}
+        {%- if tier.is_wine %} per shipment, plus shipping
+        {%- else %} a month, plus shipping{% endif %}</div>
     </div>
     <a href="/club/offer/{{ token }}">Change</a>
   </div>

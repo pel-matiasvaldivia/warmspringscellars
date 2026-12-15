@@ -63,7 +63,29 @@
     "",
     "COFFEE PRICES ARE $42 and $63 a month, Matias's decision of December",
     "2026, carried over at the same $1.31 an ounce as the 16oz bag the",
-    "coffee page advertises: 2 lb is 32oz and 3 lb is 48oz."
+    "coffee page advertises: 2 lb is 32oz and 3 lb is 48oz.",
+    "",
+    "COFFEE CARRIAGE IS BILLED, not included. Matias's decision of December",
+    "2026, reversing the assumption the first coffee tiers shipped with. The",
+    "figure is NOT in this file and NOT in shipping.py: the public pages now",
+    "sell through Stripe Buy Buttons, so the rate is a shipping rate on the",
+    "button in the Stripe dashboard and Stripe collects it at the till.",
+    "shipping_credit_cents stays at zero for both — the club puts nothing",
+    "towards it. The form path in flow.py still raises a coffee order with",
+    "shipping of zero, which is now a GAP, not a decision: see the note",
+    "there.",
+    "",
+    "THE PUBLIC PAGES SELL THROUGH STRIPE BUY BUTTONS from December 2026, and",
+    "`stripe` below is where each tier's button is written down. Nothing in",
+    "the Python reads that block: catalogue.py ignores keys it does not name,",
+    "and the service's own Checkout still runs in setup mode for anyone who",
+    "came in through the request form. The buttons are the landing page's and",
+    "the coffee page's, and tools/sync_tiers.py is what writes them in.",
+    "",
+    "The publishable key is published on purpose. Stripe's pk_live_ key is",
+    "designed to sit in client-side HTML and can do nothing but start a",
+    "checkout; it is not the secret key and must never be confused for one.",
+    "STRIPE_SECRET_KEY stays in the environment and never in this repository."
   ],
   "currency": "usd",
   "shipments_per_year": 3,
@@ -147,12 +169,12 @@
       "shipping_credit_cents": 0,
       "invite_only": false,
       "featured": false,
-      "summary": "Two pounds of whole bean every month, either blend, carriage included.",
+      "summary": "Two pounds of whole bean every month, either blend, with shipping billed separately.",
       "benefits": [
         "2 lb of whole bean a month",
         "Cecilia&rsquo;s Blend or Robert&rsquo;s Blend, your choice each month",
         "Twelve deliveries a year",
-        "Shipping included"
+        "Shipping billed separately"
       ]
     },
     {
@@ -167,15 +189,45 @@
       "shipping_credit_cents": 0,
       "invite_only": false,
       "featured": false,
-      "summary": "Three pounds of whole bean every month, either blend, carriage included.",
+      "summary": "Three pounds of whole bean every month, either blend, with shipping billed separately.",
       "benefits": [
         "3 lb of whole bean a month",
         "Cecilia&rsquo;s Blend or Robert&rsquo;s Blend, your choice each month",
         "Twelve deliveries a year",
-        "Shipping included"
+        "Shipping billed separately"
       ]
     }
   ],
+  "stripe": {
+    "_comment": [
+      "The Buy Buttons the public pages check out through, made in the Stripe",
+      "dashboard in December 2026 and copied here so the page and the till",
+      "cannot name different products.",
+      "",
+      "A button is a pointer, not a price. What the member is charged, how",
+      "often, and what carriage is added are all set on the button in Stripe;",
+      "price_cents above is what the page SAYS. Change one and the other is",
+      "now a lie, so change both in the same sitting.",
+      "",
+      "coffee-three-pound got its own button a few days after the rest. The",
+      "id first handed over for it was, character for character, the Full",
+      "Case's; Stripe cannot mean a $550 case of wine and a $63 bag of beans",
+      "with one button, so the Full Case kept it and this tier went without",
+      "until a real one was made (Matias, December 2026). Every tier now has",
+      "one, and nothing on a public page falls back to the request form.",
+      "",
+      "A tier without a button writes `null` here rather than leaving the key",
+      "out, so that 'no button yet' and 'tier forgotten' do not look alike."
+    ],
+    "publishable_key": "pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO",
+    "buttons": {
+      "tasting-case": "buy_btn_1UlE0jQ4GBPqs6ivlefqCWwf",
+      "founders-reserve": "buy_btn_1UlDzrQ4GBPqs6ivhCks43OM",
+      "full-case": "buy_btn_1UlDL9Q4GBPqs6ivxm3mRSzf",
+      "coffee-two-pound": "buy_btn_1UlDJBQ4GBPqs6ivhMQ9xh5t",
+      "coffee-three-pound": "buy_btn_1UmxdoQ4GBPqs6ivR3eTi7zm"
+    }
+  },
   "calendars": {
     "wine": {
       "shipments_per_year": 3,

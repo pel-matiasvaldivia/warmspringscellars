@@ -34,15 +34,23 @@ sys.path.insert(0, str(ROOT))
 from app.catalogue import COFFEE, WINE, catalogue                  # noqa: E402
 from app.config import SHIPPABLE_STATES, UNLICENSED_STATES         # noqa: E402
 
-from .test_flow import apply_, join, plan_release                  # noqa: E402
+from .test_buy_buttons import BUTTONS                              # noqa: E402
+from .test_flow import SHUT_STATE, apply_, join, plan_release, shut  # noqa: E402
 
 ADMIN = ("cellar", "test-password")
 COFFEE_TIER = "coffee-two-pound"
 WINE_TIER = "founders-reserve"
 
-# A state the winery has no wine permit for, taken from the list rather than
-# written down here: the day a permit arrives, this test must follow it.
-DRY_STATE = sorted(UNLICENSED_STATES)[0]
+# A state with no wine permit. This used to be read off UNLICENSED_STATES,
+# on the reasoning that the day a permit arrived the tests should follow it.
+# In December 2026 every permit arrived at once, the list went empty, and
+# reading it stopped being possible — which also meant that the one rule
+# worth testing here, that coffee is not wine, would have gone untested
+# precisely because the winery had done well.
+#
+# So these tests close a state themselves, through the helper in test_flow,
+# and the rule stays covered whatever the paperwork says.
+DRY_STATE = SHUT_STATE
 
 
 @pytest.fixture()
@@ -133,20 +141,24 @@ def test_every_tier_has_a_calendar():
 
 
 # ── the licence is about wine ────────────────────────────────────────────
-def test_coffee_can_be_sent_where_wine_cannot(client):
-    assert DRY_STATE not in SHIPPABLE_STATES
+def test_coffee_can_be_sent_where_wine_cannot(client, monkeypatch):
+    shut(monkeypatch)
+    from app import flow as _flow
+    assert DRY_STATE not in _flow.SHIPPABLE_STATES
     res = apply_for(client, COFFEE_TIER, state=DRY_STATE)
     assert res.status_code == 201, res.text
 
 
-def test_wine_is_still_refused_there(client):
+def test_wine_is_still_refused_there(client, monkeypatch):
+    shut(monkeypatch)
     res = apply_for(client, WINE_TIER, state=DRY_STATE)
     assert res.status_code == 400
     assert "not licensed" in res.text
 
 
-def test_asking_for_nothing_in_particular_is_still_treated_as_wine(client):
+def test_asking_for_nothing_in_particular_is_still_treated_as_wine(client, monkeypatch):
     """The form is the wine club's front door; the strict rule is the default."""
+    shut(monkeypatch)
     res = client.post("/api/applications", json={
         "first_name": "Ada", "last_name": "Byron", "email": "b@example.com",
         "state": DRY_STATE, "city": "Nowhere",
@@ -154,8 +166,9 @@ def test_asking_for_nothing_in_particular_is_still_treated_as_wine(client):
     assert res.status_code == 400
 
 
-def test_a_dry_state_is_offered_the_coffee_and_not_the_wine(client):
+def test_a_dry_state_is_offered_the_coffee_and_not_the_wine(client, monkeypatch):
     """Otherwise the offer page lists allocations that refuse them later."""
+    shut(monkeypatch)
     app_id = apply_for(client, COFFEE_TIER, state=DRY_STATE).json()["application_id"]
     client.main.flow.approve_application(app_id, "cellar")
     assert offered(client, app_id) == ["coffee-two-pound", "coffee-three-pound"]
@@ -167,7 +180,8 @@ def test_a_licensed_state_is_offered_everything(client):
     assert len(offered(client, app_id)) == 5
 
 
-def test_a_coffee_address_in_a_dry_state_is_accepted(client):
+def test_a_coffee_address_in_a_dry_state_is_accepted(client, monkeypatch):
+    shut(monkeypatch)
     from app.flow import Address
     data = {"ship_line1": "1 Main St", "ship_city": "Nowhere",
             "ship_state": DRY_STATE, "ship_postcode": "99999"}
@@ -176,8 +190,9 @@ def test_a_coffee_address_in_a_dry_state_is_accepted(client):
         Address.parse(data, wine=True)
 
 
-def test_the_stricter_check_is_the_default(client):
+def test_the_stricter_check_is_the_default(client, monkeypatch):
     """A caller that has not thought about it must get the safe answer."""
+    shut(monkeypatch)
     from app.flow import Address, FlowError
     with pytest.raises(FlowError):
         Address.parse({"ship_line1": "1 Main St", "ship_city": "Nowhere",
@@ -222,14 +237,21 @@ def test_a_coffee_order_bills_no_carriage_and_a_wine_one_does(client):
 
 
 # ── the word on the paperwork ────────────────────────────────────────────
-def test_the_offer_page_says_pounds_and_shipping_included(client):
-    """The first page a coffee member reads must not promise bottles."""
+def test_the_offer_page_says_pounds_and_bills_carriage(client):
+    """The first page a coffee member reads must not promise bottles.
+
+    Nor free carriage. Coffee shipped free until December 2026 and then
+    stopped, and "shipping included" was left behind on this page, on the
+    coffee page and in the catalogue's own benefits — three copies of one
+    promise, which is why there is now a test for each.
+    """
     app_id = apply_(client, tier_interest=COFFEE_TIER)
     token = approve_all(client, app_id)
     page = client.get(f"/club/offer/{token}").text
     assert "Pounds" in page
-    assert "a month &middot; shipping included" in page or \
-           "a month · shipping included" in page
+    assert "a month &middot; plus shipping" in page or \
+           "a month · plus shipping" in page
+    assert "shipping included" not in page.lower()
     assert "there is wine to send" not in page, \
         "the sentence about why we charge late has to cover both"
 
@@ -258,20 +280,33 @@ def test_the_form_offers_both_kinds_and_says_which_is_which():
     assert "coffee, whole bean, every month" in html
 
 
-def test_the_coffee_page_sends_people_to_the_form_with_a_real_tier():
-    """The button has to land on a key the select actually has.
+def test_both_coffee_sizes_check_out_on_the_coffee_page():
+    """Neither size sends anybody to the form any more.
 
-    It is a hand-written link in a static page to a key in tiers.json, which
-    is exactly the pair that drifts: rename a tier and the button would still
-    scroll to the form, having silently chosen nothing.
+    Two pounds got its Buy Button first and three pounds a week later, once
+    Stripe had an id for it that was not already the Full Case's. While they
+    differed, this test named the one tier still linking to the form; now
+    that neither does, what is worth holding is the state it ended in.
+    """
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    for key in ("coffee-two-pound", "coffee-three-pound"):
+        button = BUTTONS[key]
+        assert button, f"{key} has no Buy Button"
+        assert button in page, f"{key}'s button is not on the coffee page"
+
+
+def test_any_link_the_coffee_page_still_has_names_a_real_tier():
+    """Kept for whatever link comes back.
+
+    A hand-written link in a static page to a key in tiers.json is exactly
+    the pair that drifts: rename a tier and the link would still scroll to
+    the form, having silently chosen nothing. There are none today, and the
+    guard costs nothing until there is one.
     """
     import re
     page = (REPO / "pages" / "coffee" / "index.html").read_text()
-    wanted = set(re.findall(r'href="/\?tier=([a-z0-9-]+)#join"', page))
-    assert wanted == {"coffee-two-pound", "coffee-three-pound"}
-
     form = (REPO / "index.html").read_text()
-    for key in wanted:
+    for key in set(re.findall(r'href="/\?tier=([a-z0-9-]+)#join"', page)):
         assert f'<option value="{key}">' in form, f"{key} is not on the form"
         assert catalogue().get(key) is not None, f"{key} is not in the catalogue"
 

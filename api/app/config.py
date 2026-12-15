@@ -289,17 +289,23 @@ US_STATES = {
     "West Virginia", "Wisconsin", "Wyoming",
 }
 
-# The states the winery has no permit for. Written as the short list rather
-# than the long one, because this is the list that changes: a licence arriving
-# is one line deleted here, not a name added to forty-five others. Direct wine
-# shipping is licensed state by state; the real list comes from the winery's
-# permits, and the per-customer volume limits that go with them are not
-# implemented at all. See FLOW.md.
+# The states the winery has no permit for. EMPTY SINCE DECEMBER 2026: Matias
+# reports the permits for every state are now in hand, so nobody is refused
+# for where they live and the waiting list has nothing to collect.
 #
-# Take one out and the same name has to come out of UNLICENSED in index.html,
-# or the form and the server disagree about who may join. People already on
-# the waiting list for that state are then invited from /admin/waiting.
-UNLICENSED_STATES = {"Alabama", "Arkansas", "Delaware", "Kentucky", "Mississippi", "Utah"}
+# It is deliberately still a set and not deleted. Everything that reads it —
+# the form, the application check, the address check, the waiting list and
+# the /admin/waiting screen — goes on working against an empty one and simply
+# never fires, which means a permit lost or a state added later is one name
+# written here rather than a feature rebuilt. The last list, if it is ever
+# needed again, was: Alabama, Arkansas, Delaware, Kentucky, Mississippi,
+# Utah.
+#
+# Put one back and the same name has to go into UNLICENSED in index.html, or
+# the form and the server disagree about who may join. Note also that the
+# per-customer volume limits the permits carry are not implemented at all,
+# and opening every state does not change that. See FLOW.md.
+UNLICENSED_STATES: set[str] = set()
 
 SHIPPABLE_STATES = US_STATES - UNLICENSED_STATES
 
