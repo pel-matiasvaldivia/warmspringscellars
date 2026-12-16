@@ -510,3 +510,33 @@ def test_the_coffee_page_lists_exactly_the_boxes_on_offer():
     assert block.count("<li>") == sum(
         len(cat.choices(t)) for t in cat.of_kind(COFFEE)), \
         "the page lists boxes the catalogue does not"
+
+
+# ── nothing on a static page may be a template ───────────────────────────
+def test_no_static_page_carries_a_jinja_comment():
+    """{# ... #} is Jinja. These pages are not.
+
+    index.html and everything under pages/ are copied into the image by the
+    Dockerfile and served by nginx as files. Nothing renders them, so a
+    Jinja comment is not a comment at all — the browser prints it as
+    paragraph text, in the middle of the page, to every visitor.
+
+    It happened: the decaf's article carried one for weeks and it was
+    showing live above the card, which is how Matias found it. The comment
+    was copied from the server-rendered templates under app/templates/,
+    where the syntax is right and where this test does not look.
+
+    HTML comments are the ones that belong here. They are visible in View
+    Source, which is the correct trade: a note to the next person reading
+    the file, not a note to the reader of the page.
+    """
+    pages = [REPO / "index.html"] + sorted((REPO / "pages").rglob("*.html"))
+    assert len(pages) > 3, "the page sweep found almost nothing; check the paths"
+    for page in pages:
+        body = page.read_text()
+        where = page.relative_to(REPO)
+        assert "{#" not in body, f"{where} has a Jinja comment that renders as text"
+        # The same mistake with the other two Jinja delimiters would print
+        # just as loudly, and {{ }} would also leak whatever it names.
+        assert "{%" not in body, f"{where} has a Jinja tag that renders as text"
+        assert "{{" not in body, f"{where} has a Jinja expression that renders as text"
