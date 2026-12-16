@@ -251,6 +251,50 @@ CREATE INDEX IF NOT EXISTS event_subject ON event(subject, subject_id, id);
 
 -- Webhook deliveries, so a provider retrying the same event cannot charge or
 -- ship twice.
+-- A purchase made straight from the page through a Stripe Buy Button.
+--
+-- NOT A MEMBERSHIP, and deliberately its own table. Stripe bills these on
+-- its own schedule: the member bought a subscription at the till and Stripe
+-- charges the renewals. A membership row would be swept into a release and
+-- charged a second time by the club, for the same coffee, which is the one
+-- outcome worth building a separate table to avoid.
+--
+-- So what this holds is a record of something that happened elsewhere, kept
+-- because the winery has to pack a box and otherwise the only copy is in
+-- somebody else's dashboard. In particular it holds `blend_value`: the
+-- answer to the dropdown on the button, which is the only place a member
+-- ever says which coffees they want.
+--
+-- `fields_json` keeps every custom-field answer verbatim, including ones
+-- this service does not understand. A field added in Stripe tomorrow is then
+-- already being recorded, rather than discarded until somebody adds a column.
+CREATE TABLE IF NOT EXISTS direct_sale (
+    id              INTEGER PRIMARY KEY,
+    created_at      TEXT NOT NULL,
+    -- Stripe's own id for the delivery. Unique, so a redelivery — and they
+    -- all redeliver — cannot write the same sale down twice.
+    event_id        TEXT NOT NULL UNIQUE,
+    session_id      TEXT NOT NULL,
+    subscription_id TEXT,
+    customer_id     TEXT,
+    email           TEXT NOT NULL,
+    name            TEXT,
+    amount_cents    INTEGER NOT NULL DEFAULT 0,
+    currency        TEXT,
+    -- Worked out from the blend answer where there is one, because the
+    -- answer names a bag per bag and so says the size exactly. Null where it
+    -- could not be worked out, which is honest and is not a guess.
+    tier_key        TEXT,
+    blend_value     TEXT,
+    fields_json     TEXT,
+    ship_line1      TEXT,
+    ship_line2      TEXT,
+    ship_city       TEXT,
+    ship_state      TEXT,
+    ship_postcode   TEXT
+);
+CREATE INDEX IF NOT EXISTS direct_sale_made ON direct_sale(created_at);
+
 CREATE TABLE IF NOT EXISTS webhook_seen (
     provider    TEXT NOT NULL,
     event_id    TEXT NOT NULL,

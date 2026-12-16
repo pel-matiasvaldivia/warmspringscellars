@@ -1,0 +1,277 @@
+"""Buy Button purchases, and the blend they carry.
+
+The public pages take money by themselves now. A visitor picks a size, pays
+on Stripe's checkout, and Stripe goes on billing them — none of which passes
+through this service. One thing on that checkout does matter here, and it is
+the reason this file exists: the dropdown asking which blends to send is the
+ONLY place a coffee member ever says what goes in the box.
+
+Until December 2026 those deliveries were discarded. parse_webhook returned
+None for any mode but `setup`, which was harmless while nothing on the page
+sold anything and stopped being harmless the day the buttons went up.
+
+What is deliberately NOT built here is a membership. Stripe is billing these
+and will go on billing them; a membership row would be swept into the next
+release and charged a second time by the club for the same coffee. So a sale
+is written to its own table and the despatch screens never see it as
+something to charge.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = ROOT.parent
+sys.path.insert(0, str(ROOT))
+
+from app.catalogue import catalogue, label_for, value_for    # noqa: E402
+
+from .test_flow import ADMIN                                 # noqa: E402
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("SECRET_KEY", "test-secret-key-not-random")
+    monkeypatch.setenv("ADMIN_USER", ADMIN[0])
+    monkeypatch.setenv("ADMIN_PASSWORD", ADMIN[1])
+    monkeypatch.setenv("PUBLIC_BASE_URL", "http://testserver")
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+
+    for name in [m for m in list(sys.modules) if m.startswith("app")]:
+        del sys.modules[name]
+    main = importlib.import_module("app.main")
+    importlib.reload(main)
+    with TestClient(main.app) as test_client:
+        test_client.main = main
+        yield test_client
+
+# The two-pound tier's "Robert's + Richard's decaf", computed rather than
+# typed: a literal here would pass while the real value changed underneath.
+TWO_POUND_BOX = value_for(catalogue().choices(
+    catalogue().get("coffee-two-pound"))[4])
+
+
+def deliver(client, **data) -> object:
+    """Post a Buy Button sale to the webhook, signed as the sandbox signs.
+
+    The fake provider speaks a flat dialect on purpose — Stripe's own wire
+    shape is unpacked and tested in test_stripe.py, and repeating it here
+    would test the test. What this exercises is everything after: the flow,
+    the record and the desk screen.
+    """
+    body = {
+        "id": data.pop("event_id", "evt_direct_1"),
+        "type": "direct.sale",
+        "data": {
+            "session_id": "cs_live_1",
+            "subscription_id": "sub_1",
+            "customer_id": "cus_1",
+            "email": "ada@example.com",
+            "name": "Ada Byron",
+            "amount_cents": 4200,
+            "currency": "usd",
+            "fields": {"whichblends": TWO_POUND_BOX},
+            "shipping": {"line1": "1 Main St", "city": "Glen Ellen",
+                         "state": "California", "postcode": "95442"},
+            **data,
+        },
+    }
+    payload = json.dumps(body).encode()
+    signature = hmac.new(client.main.settings.secret_key.encode(),
+                         payload, hashlib.sha256).hexdigest()
+    return client.post("/api/payments/webhook", content=payload,
+                       headers={"x-signature": signature})
+
+
+def sales(client) -> list:
+    return client.main.db.all("SELECT * FROM direct_sale ORDER BY id")
+
+
+# ── the sale is written down ─────────────────────────────────────────────
+def test_a_buy_button_sale_is_recorded(client):
+    assert deliver(client).status_code == 200
+    row = sales(client)[0]
+    assert row["email"] == "ada@example.com"
+    assert row["subscription_id"] == "sub_1"
+    assert row["amount_cents"] == 4200
+    assert row["ship_city"] == "Glen Ellen"
+
+
+def test_the_blend_is_what_this_is_for(client):
+    deliver(client)
+    row = sales(client)[0]
+    assert row["blend_value"] == TWO_POUND_BOX
+    # and it reads back as something a person can pack from
+    assert catalogue().blend_label(row["blend_value"]) == "Robert's + Richard's decaf"
+
+
+def test_the_size_is_worked_out_from_the_blend_answer(client):
+    """The answer names a bag for every bag, so it says the size exactly —
+    better than backing a tier out of a total that includes carriage."""
+    deliver(client)
+    assert sales(client)[0]["tier_key"] == "coffee-two-pound"
+
+    three = value_for(catalogue().choices(catalogue().get("coffee-three-pound"))[0])
+    deliver(client, event_id="evt_direct_2", fields={"whichblends": three})
+    assert sales(client)[1]["tier_key"] == "coffee-three-pound"
+
+
+def test_every_answer_is_kept_not_only_the_one_we_read(client):
+    """A field added in Stripe tomorrow is recorded from the day it is
+    added, rather than discarded until somebody adds a column."""
+    deliver(client, fields={"whichblends": TWO_POUND_BOX, "giftnote": "For Emi"})
+    kept = json.loads(sales(client)[0]["fields_json"])
+    assert kept["giftnote"] == "For Emi"
+
+
+def test_the_field_key_is_matched_loosely(client):
+    """Somebody setting the button up in Stripe may type "Which blends" or
+    "which_blends". The key is compared with the punctuation and case taken
+    out, so a reasonable spelling still lands."""
+    deliver(client, fields={"Which_Blends": TWO_POUND_BOX})
+    assert sales(client)[0]["blend_value"] == TWO_POUND_BOX
+
+
+# ── what must not happen ─────────────────────────────────────────────────
+def test_a_redelivery_does_not_write_the_sale_twice(client):
+    """Stripe redelivers. Every provider does."""
+    assert deliver(client).status_code == 200
+    assert deliver(client).status_code == 200
+    assert len(sales(client)) == 1
+
+
+def test_a_sale_raises_no_membership(client):
+    """The one outcome worth a separate table to avoid: Stripe billing the
+    subscription and the club charging a release for the same coffee."""
+    deliver(client)
+    assert client.main.db.one("SELECT COUNT(*) c FROM membership")["c"] == 0
+    assert client.main.db.one("SELECT COUNT(*) c FROM application")["c"] == 0
+
+
+def test_a_sale_with_no_blend_is_still_recorded(client):
+    """A button set up without the dropdown still sold something. Losing the
+    sale because the field is missing would be worse than not knowing the
+    blend — the desk can telephone and ask."""
+    deliver(client, fields={})
+    row = sales(client)[0]
+    assert row["blend_value"] is None
+    assert row["tier_key"] is None
+    assert row["email"] == "ada@example.com"
+
+
+def test_a_blend_the_catalogue_cannot_place_is_kept_verbatim(client):
+    """The blends changed, or somebody edited the dropdown in Stripe. The
+    answer is still the member's answer and still names a box to pack."""
+    deliver(client, fields={"whichblends": "somethingelse2"})
+    row = sales(client)[0]
+    assert row["blend_value"] == "somethingelse2"
+    assert row["tier_key"] is None
+    assert catalogue().blend_label("somethingelse2") == ""
+
+
+# ── the desk reads it ────────────────────────────────────────────────────
+def test_the_desk_screen_shows_the_blend(client):
+    import html as _html
+
+    deliver(client)
+    page = client.get("/admin/direct", auth=ADMIN)
+    assert page.status_code == 200
+    # Unescaped first: the apostrophe in "Robert's" leaves Jinja as &#39;,
+    # which a browser renders back. Asserting on the raw HTML would be
+    # asserting on the escaping rather than on what the desk reads.
+    text = _html.unescape(page.text)
+    assert "Robert's + Richard's decaf" in text
+    assert "ada@example.com" in text
+    assert "Glen Ellen" in text
+
+
+def test_the_desk_screen_flags_a_blend_it_cannot_place(client):
+    deliver(client, fields={"whichblends": "somethingelse2"})
+    page = client.get("/admin/direct", auth=ADMIN).text
+    assert "unrecognised" in page
+    assert "somethingelse2" in page, "the raw answer still has to be readable"
+
+
+def test_the_desk_screen_says_so_when_nothing_has_sold(client):
+    page = client.get("/admin/direct", auth=ADMIN).text
+    assert "Nothing bought from the page yet" in page
+    # and tells whoever is looking why it might be empty when it should not be
+    assert "checkout.session.completed" in page
+
+
+def test_the_desk_screen_is_shut_without_credentials(client):
+    assert client.get("/admin/direct").status_code == 401
+
+
+def test_every_box_on_offer_reads_back(client):
+    """Round trip, for all sixteen: what the page advertises, what the
+    dropdown returns, and what the desk is shown have to be one list."""
+    cat = catalogue()
+    for tier in cat.of_kind("coffee"):
+        for choice in cat.choices(tier):
+            value = value_for(choice)
+            assert cat.blend_label(value) == label_for(choice)
+            assert cat.tier_for_value(value) is tier
+
+
+# ── arriving on a database that is already live ──────────────────────────
+def test_a_database_that_predates_this_table_gets_it_on_the_next_start(tmp_path):
+    """The part that fails silently and in production.
+
+    The club's database has been taking memberships since before the Buy
+    Buttons existed. direct_sale has to appear on the next start with
+    everything else untouched — and the first sale after a deploy is a
+    customer's, so there is no second chance to notice.
+    """
+    import sqlite3
+    from app.db import SCHEMA, migrate
+
+    path = tmp_path / "old.sqlite3"
+    con = sqlite3.connect(path)
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    con.execute("DROP TABLE direct_sale")                      # as it shipped
+    con.execute("INSERT INTO webhook_seen (provider, event_id, received_at)"
+                " VALUES ('stripe', 'evt_old', '2026-11-01T00:00:00+00:00')")
+
+    migrate(con)
+    con.executescript(SCHEMA)                                  # every start runs this
+    con.execute("INSERT INTO direct_sale (created_at, event_id, session_id,"
+                " email, amount_cents) VALUES ('2026-12-16', 'evt_new', 'cs_1',"
+                " 'ada@example.com', 4200)")
+    assert con.execute("SELECT COUNT(*) c FROM direct_sale").fetchone()["c"] == 1
+    assert con.execute("SELECT COUNT(*) c FROM webhook_seen").fetchone()["c"] == 1, \
+        "nothing else may be disturbed"
+
+    con.executescript(SCHEMA)   # twice must be the same as once
+    assert con.execute("SELECT COUNT(*) c FROM direct_sale").fetchone()["c"] == 1
+
+
+def test_the_same_event_cannot_be_written_twice_even_round_the_flow(tmp_path):
+    """Belt and braces on the redelivery guard: webhook_seen stops it, and
+    the unique index would stop it anyway if that check were ever moved."""
+    import sqlite3
+    from app.db import SCHEMA
+
+    con = sqlite3.connect(tmp_path / "x.sqlite3")
+    con.executescript(SCHEMA)
+    row = ("2026-12-16", "evt_dup", "cs_1", "ada@example.com", 4200)
+    con.execute("INSERT INTO direct_sale (created_at, event_id, session_id,"
+                " email, amount_cents) VALUES (?,?,?,?,?)", row)
+    try:
+        con.execute("INSERT INTO direct_sale (created_at, event_id, session_id,"
+                    " email, amount_cents) VALUES (?,?,?,?,?)", row)
+        raise AssertionError("the database allowed the same event twice")
+    except sqlite3.IntegrityError:
+        pass

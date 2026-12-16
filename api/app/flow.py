@@ -23,7 +23,7 @@ from .accounting.queue import enqueue
 from .catalogue import Tier, catalogue
 from .config import SHIPPABLE_STATES, US_STATES, Settings
 from .db import Database, log, next_in_sequence, now
-from .payments import CardSaved, PaymentProvider, as_metadata
+from .payments import CardSaved, DirectSale, PaymentProvider, as_metadata
 from .shipping import ICE_PACK_MONTHS
 from .shipping import billed as carriage_billed
 from .stock import Line, Member, Plan, Wine
@@ -582,6 +582,66 @@ class Flow:
         return session.url
 
     # ── the webhook: where a saved card becomes a membership ─────────────
+    # The key on the dropdown, as configured on each Buy Button in Stripe.
+    # `sync_tiers.py --stripe` prints the field under this name, so the two
+    # agree; a button set up with a different key records no blend, which the
+    # desk screen says rather than showing a blank and meaning nothing.
+    BLEND_FIELD = "whichblends"
+
+    def record_direct_sale(self, event: DirectSale) -> int | None:
+        """Write down a purchase Stripe made without us.
+
+        No membership, on purpose. Stripe is billing this one and will go on
+        billing it; a membership row would be swept into the next release and
+        charged again by the club for the same coffee. What the winery needs
+        is not a member to charge but a box to pack, and the only place the
+        member ever said what goes in it is the dropdown on the button.
+
+        Idempotent on the event id through the same webhook_seen table the
+        card path uses, because Stripe redelivers.
+
+        Returns the row id, or None for a delivery already recorded.
+        """
+        blend = ""
+        for key, answer in event.fields.items():
+            if "".join(ch for ch in key.lower() if ch.isalnum()) == self.BLEND_FIELD:
+                blend = answer
+                break
+
+        cat = catalogue()
+        tier = cat.tier_for_value(blend)
+
+        with self.db.transaction() as con:
+            seen = con.execute(
+                "SELECT 1 FROM webhook_seen WHERE provider = ? AND event_id = ?",
+                (self.payments.name, event.event_id),
+            ).fetchone()
+            if seen:
+                return None
+            con.execute(
+                "INSERT INTO webhook_seen (provider, event_id, received_at) VALUES (?, ?, ?)",
+                (self.payments.name, event.event_id, now()),
+            )
+            ship = event.shipping or {}
+            cur = con.execute(
+                "INSERT INTO direct_sale (created_at, event_id, session_id,"
+                " subscription_id, customer_id, email, name, amount_cents,"
+                " currency, tier_key, blend_value, fields_json, ship_line1,"
+                " ship_line2, ship_city, ship_state, ship_postcode)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (now(), event.event_id, event.session_id, event.subscription_id,
+                 event.customer_id, event.email, event.name, event.amount_cents,
+                 event.currency, tier.key if tier else None, blend or None,
+                 json.dumps(event.fields, sort_keys=True),
+                 ship.get("line1"), ship.get("line2"), ship.get("city"),
+                 ship.get("state"), ship.get("postcode")),
+            )
+            sale_id = int(cur.lastrowid)
+            log(con, "direct_sale", sale_id, "recorded",
+                tier=tier.key if tier else "", blend=blend,
+                amount_cents=event.amount_cents)
+        return sale_id
+
     def accept_card(self, event: CardSaved) -> int | None:
         """Turn a saved card into a membership. No money has moved.
 

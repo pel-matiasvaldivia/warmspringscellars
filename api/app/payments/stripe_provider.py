@@ -25,7 +25,8 @@ from urllib.parse import urlencode
 
 import httpx
 
-from .base import CardSaved, Charge, PaymentError, SetupSession, WebhookError
+from .base import (CardSaved, Charge, DirectSale, PaymentError, SetupSession,
+                   WebhookError)
 
 API = "https://api.stripe.com/v1"
 
@@ -261,15 +262,32 @@ class StripeProvider:
         )
 
     # ── webhooks ─────────────────────────────────────────────────────────
-    def parse_webhook(self, payload: bytes, signature: str | None) -> CardSaved | None:
+    def parse_webhook(self, payload: bytes,
+                      signature: str | None) -> CardSaved | DirectSale | None:
         event = self.verify(payload, signature)
 
         if event.get("type") != "checkout.session.completed":
             return None
 
         session = event["data"]["object"]
-        if session.get("mode") != "setup" or session.get("status") != "complete":
+        if session.get("status") != "complete":
             return None
+
+        # A completed checkout is one of two very different things, and until
+        # December 2026 this returned None for everything but the first.
+        #
+        # `mode: setup` is the club's own: a session this service created,
+        # which takes no money and hands back a card to charge when a release
+        # ships. Anything else is a Buy Button on the public page — a product
+        # configured in Stripe's dashboard, already paid for, which Stripe
+        # goes on billing by itself.
+        #
+        # Those were being dropped on the floor. Nobody noticed because
+        # nothing depended on them, and then the blend dropdown went onto the
+        # buttons and the one place a member ever says which coffee they want
+        # became an event this file discarded.
+        if session.get("mode") != "setup":
+            return self._direct_sale(event, session)
 
         customer = session.get("customer") or ""
         setup_intent = session.get("setup_intent") or ""
@@ -290,6 +308,57 @@ class StripeProvider:
             customer_id=customer,
             payment_method_id=payment_method,
             metadata=dict(session.get("metadata") or {}),
+        )
+
+    @staticmethod
+    def _direct_sale(event: dict, session: dict) -> DirectSale:
+        """A Buy Button purchase, read off the session alone.
+
+        No second call to Stripe. Everything wanted is already on the
+        completed session, and `parse_webhook` runs inside the webhook
+        response — a round trip here would be a round trip Stripe can time
+        out on, and a timed-out delivery is a redelivery.
+
+        Custom fields come back as a list of objects, each naming its own
+        type, and the answer sits under a key named for that type: a
+        dropdown's under `dropdown.value`, text under `text.value`. Flattened
+        here to {key: answer} so nothing downstream has to know that shape.
+        """
+        fields: dict[str, str] = {}
+        for field in session.get("custom_fields") or []:
+            key = field.get("key") or ""
+            kind = field.get("type") or ""
+            answer = (field.get(kind) or {}).get("value")
+            if key and answer is not None:
+                fields[key] = str(answer)
+
+        details = session.get("customer_details") or {}
+        collected = session.get("collected_information") or {}
+        # Stripe moved the shipping address under collected_information and
+        # still sends shipping_details on older API versions. Read both and
+        # prefer whichever is there, rather than pinning a version here and
+        # silently losing the address the day the account is upgraded.
+        address = ((collected.get("shipping_details") or {}).get("address")
+                   or (session.get("shipping_details") or {}).get("address")
+                   or details.get("address") or {})
+
+        return DirectSale(
+            event_id=event["id"],
+            session_id=session.get("id") or "",
+            customer_id=str(session.get("customer") or ""),
+            subscription_id=str(session.get("subscription") or ""),
+            email=(details.get("email") or session.get("customer_email") or ""),
+            name=details.get("name") or "",
+            amount_cents=int(session.get("amount_total") or 0),
+            currency=str(session.get("currency") or ""),
+            fields=fields,
+            shipping={
+                "line1": address.get("line1") or "",
+                "line2": address.get("line2") or "",
+                "city": address.get("city") or "",
+                "state": address.get("state") or "",
+                "postcode": address.get("postal_code") or "",
+            },
         )
 
     # ── talking to Stripe ────────────────────────────────────────────────

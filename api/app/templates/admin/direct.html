@@ -1,0 +1,72 @@
+{% extends "admin/layout.html" %}
+{% block body %}
+<h1>Bought from the page</h1>
+<p class="sub">
+  Purchases made through a Stripe Buy Button on the public pages. Stripe took
+  the money and Stripe bills the renewals, so these are <b>not memberships</b>
+  and no release here charges them again. What this screen is for is the
+  blend: it is the only place a coffee member ever says which coffees they
+  want, and without it the box cannot be packed.
+</p>
+
+{% if unplaced %}
+{# The one thing on this screen that needs somebody. A sale whose blend
+   nothing matches is a box the desk cannot pack from the record alone. #}
+<div class="warn">
+  <b>{{ unplaced }} {{ 'sale has' if unplaced == 1 else 'sales have' }} no blend
+  this service recognises</b>
+  — either the dropdown was not set up on that button, or its options were
+  edited in Stripe and no longer match the catalogue. The raw answer is shown
+  so the box can still be packed. Run
+  <code>python3 tools/sync_tiers.py --stripe</code> and compare it with the
+  button.
+</div>
+{% endif %}
+
+{% if not rows %}
+<div class="empty">
+  Nothing bought from the page yet. If somebody has bought and this is empty,
+  the webhook is not reaching us: check that Stripe is sending
+  <code>checkout.session.completed</code> to <code>/api/payments/webhook</code>.
+</div>
+{% else %}
+<div class="card">
+  <table>
+    <tr>
+      <th>Bought</th><th>Name</th><th>Email</th><th>What</th>
+      <th>Blend</th><th>Ships to</th><th class="num">Paid</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.created_at[:10] }}</td>
+      <td>{{ r.name or '—' }}</td>
+      <td>{{ r.email }}</td>
+      <td>
+        {% if r.tier_name %}{{ r.tier_name }}
+        {% else %}<span class="sub">not identified</span>{% endif %}
+      </td>
+      <td>
+        {% if r.blend_label %}
+          <b>{{ r.blend_label }}</b>
+        {% elif r.blend_value %}
+          {# Shown raw rather than blank. A value the catalogue cannot place
+             still tells the desk what the member picked, and a blank would
+             look like they picked nothing. #}
+          <span class="pill pending">unrecognised</span>
+          <code>{{ r.blend_value }}</code>
+        {% else %}
+          <span class="pill pending">none given</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if r.ship_city %}{{ r.ship_city }}, {{ r.ship_state }}
+          {{ r.ship_postcode or '' }}
+        {% else %}<span class="sub">—</span>{% endif %}
+      </td>
+      <td class="num">{{ r.paid }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

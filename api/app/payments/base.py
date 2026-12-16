@@ -49,6 +49,33 @@ class CardSaved:
 
 
 @dataclass(frozen=True)
+class DirectSale:
+    """Somebody bought from a Buy Button on the page, and Stripe billed them.
+
+    The other thing a completed checkout can be. `CardSaved` is the club's
+    own flow — a setup session it created, which takes no money. This is the
+    opposite: a session the club never made, for a product configured in
+    Stripe's dashboard, where the money has already moved and Stripe owns the
+    schedule from here.
+
+    `fields` is every custom-field answer on the session, kept whole. The one
+    the winery needs is the blend, and keeping the rest costs nothing and
+    means a field added in Stripe is recorded from the day it is added.
+    """
+
+    event_id: str
+    session_id: str
+    customer_id: str
+    subscription_id: str
+    email: str
+    name: str
+    amount_cents: int
+    currency: str
+    fields: dict[str, str]
+    shipping: dict[str, str]
+
+
+@dataclass(frozen=True)
 class Charge:
     """What came back from charging a card the member is not sitting in front of.
 

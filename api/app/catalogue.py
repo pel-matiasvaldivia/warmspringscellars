@@ -93,6 +93,40 @@ def combinations(blends: tuple[Blend, ...], bags: int) -> tuple[tuple[Blend, ...
     return tuple(combinations_with_replacement(blends, bags))
 
 
+def label_for(combination: tuple[Blend, ...]) -> str:
+    """The combination as Stripe should display it: plain ASCII.
+
+    `describe` writes "Cecilia's × 2" with a curly apostrophe and a
+    multiplication sign, which is right for a web page and a needless risk in
+    a form field somebody pastes into a browser. Stripe caps a label at 50
+    characters; the longest of these is 38.
+    """
+    import html
+
+    return (html.unescape(describe(combination))
+            .replace("’", "'").replace("×", "x"))
+
+
+def value_for(combination: tuple[Blend, ...]) -> str:
+    """The key Stripe hands back. LETTERS AND NUMBERS ONLY — Stripe's rule.
+
+    An option's value has to be unique and alphanumeric, up to 100
+    characters, so the blend keys lose their hyphens and each is followed by
+    its count: "roberts1richardsdecaf1". Legal, and still readable by
+    whoever is looking at the payment in the dashboard.
+
+    This is the one string that crosses the gap. It is written into Stripe by
+    hand from `sync_tiers.py --stripe`, comes back on the completed checkout,
+    and is stored verbatim — so it must be computed in exactly one place, and
+    this is it.
+    """
+    counts: dict[str, int] = {}
+    for blend in combination:
+        key = "".join(ch for ch in blend.key if ch.isalnum())
+        counts[key] = counts.get(key, 0) + 1
+    return "".join(f"{k}{n}" for k, n in counts.items())
+
+
 def describe(combination: tuple[Blend, ...]) -> str:
     """"Robert's × 2 + Richard's decaf" — what the member picks off a list.
 
@@ -148,6 +182,37 @@ class Catalogue:
 
     def of_kind(self, kind: str) -> tuple[Tier, ...]:
         return tuple(t for t in self.tiers if t.kind == kind)
+
+    def tier_for_value(self, value: str) -> Tier | None:
+        """Which coffee size a dropdown answer belongs to.
+
+        The answer identifies the size by itself, because it names a bag for
+        every bag in the box: "roberts1richardsdecaf1" is two bags and so can
+        only be the two-pound tier. That is worth more than it sounds — a
+        completed checkout says what was paid, including carriage and tax,
+        and backing a tier out of a total is guesswork, while this is exact.
+        """
+        if not value:
+            return None
+        for tier in self.of_kind(COFFEE):
+            if any(value_for(c) == value for c in self.choices(tier)):
+                return tier
+        return None
+
+    def blend_label(self, value: str) -> str:
+        """A dropdown answer turned back into something a person can read.
+
+        Empty for a value nothing matches, which is the honest answer and is
+        not the same as an empty choice: a value the catalogue cannot place
+        means the blends changed since that sale, or somebody edited the
+        dropdown in Stripe by hand. The desk should see the raw value then,
+        not a blank.
+        """
+        for tier in self.of_kind(COFFEE):
+            for choice in self.choices(tier):
+                if value_for(choice) == value:
+                    return label_for(choice)
+        return ""
 
     @property
     def selectable(self) -> tuple[Tier, ...]:

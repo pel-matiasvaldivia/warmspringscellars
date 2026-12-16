@@ -162,9 +162,85 @@ def test_a_saved_card_becomes_an_event_carrying_the_card(provider, saved_card):
     assert event.metadata["tier_key"] == "founders-reserve"
 
 
-def test_a_session_that_is_not_a_card_setup_is_ignored(provider):
-    payload = completed_session(mode="payment")
-    assert provider.parse_webhook(payload, sign_payload(SECRET, payload)) is None
+# ── a Buy Button sale ────────────────────────────────────────────────────
+# Until December 2026 a completed session in any mode but `setup` came back
+# None and the delivery was dropped. That was harmless while nothing on the
+# page took money by itself, and stopped being harmless the moment the blend
+# dropdown went onto the Buy Buttons: the one place a member ever says which
+# coffees they want was arriving on an event this adapter discarded.
+#
+# What is asserted below is the SHAPE STRIPE SENDS, written out the way their
+# documentation describes it, because this is the only test in the suite that
+# touches it — the fake provider downstream speaks a flat sandbox dialect on
+# purpose and would not catch a mistake in the unpacking.
+def buy_button_session(**overrides) -> bytes:
+    return json.dumps({
+        "id": "evt_buy_1",
+        "type": "checkout.session.completed",
+        "data": {"object": {
+            "id": "cs_live_bb",
+            "mode": "subscription",
+            "status": "complete",
+            "customer": "cus_bb",
+            "subscription": "sub_bb",
+            "amount_total": 4200,
+            "currency": "usd",
+            "customer_details": {"email": "Ada@Example.com", "name": "Ada Byron"},
+            "custom_fields": [{
+                "key": "whichblends",
+                "type": "dropdown",
+                "label": {"custom": "Which blends?", "type": "custom"},
+                "dropdown": {"value": "roberts1richardsdecaf1"},
+            }],
+            "collected_information": {"shipping_details": {"address": {
+                "line1": "1 Main St", "line2": "", "city": "Glen Ellen",
+                "state": "CA", "postal_code": "95442"}}},
+            **overrides,
+        }},
+    }).encode()
+
+
+def test_a_buy_button_sale_is_read_off_the_session(provider):
+    payload = buy_button_session()
+    sale = provider.parse_webhook(payload, sign_payload(SECRET, payload))
+
+    assert sale is not None, "a Buy Button purchase is no longer discarded"
+    assert sale.event_id == "evt_buy_1"
+    assert sale.subscription_id == "sub_bb"
+    assert sale.email == "Ada@Example.com"
+    assert sale.amount_cents == 4200
+    # The answer, dug out from under the key named for the field's own type.
+    assert sale.fields == {"whichblends": "roberts1richardsdecaf1"}
+    assert sale.shipping["city"] == "Glen Ellen"
+    assert sale.shipping["postcode"] == "95442"
+
+
+def test_the_older_shipping_shape_is_read_too(provider):
+    """Stripe moved the address under collected_information and still sends
+    shipping_details on older API versions. Pinning one would lose the
+    address the day the account is upgraded, silently."""
+    payload = buy_button_session(
+        collected_information={},
+        shipping_details={"address": {"line1": "9 Oak", "city": "Sonoma",
+                                      "state": "CA", "postal_code": "95476"}})
+    sale = provider.parse_webhook(payload, sign_payload(SECRET, payload))
+    assert sale.shipping["city"] == "Sonoma"
+
+
+def test_a_buy_button_sale_needs_no_second_call_to_stripe(provider):
+    """It runs inside the webhook response. A round trip here is one Stripe
+    can time out on, and a timed-out delivery is a redelivery."""
+    import app.payments.stripe_provider as mod
+
+    def refuse(*a, **k):                                        # pragma: no cover
+        raise AssertionError("parsing a Buy Button sale called out to Stripe")
+
+    original, mod.httpx.get = mod.httpx.get, refuse
+    try:
+        payload = buy_button_session()
+        assert provider.parse_webhook(payload, sign_payload(SECRET, payload))
+    finally:
+        mod.httpx.get = original
 
 
 def test_an_unfinished_session_is_ignored(provider):

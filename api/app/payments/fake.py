@@ -18,7 +18,7 @@ import hmac
 import json
 import secrets
 
-from .base import CardSaved, Charge, SetupSession, WebhookError
+from .base import CardSaved, Charge, DirectSale, SetupSession, WebhookError
 
 
 class FakeProvider:
@@ -77,10 +77,31 @@ class FakeProvider:
         digest = hashlib.sha256(reference.encode()).hexdigest()[:16]
         return Charge(id=f"pi_fake_{digest}", paid=True)
 
-    def parse_webhook(self, payload: bytes, signature: str | None) -> CardSaved | None:
+    def parse_webhook(self, payload: bytes,
+                      signature: str | None) -> CardSaved | DirectSale | None:
         if not signature or not hmac.compare_digest(_sign(self._secret, payload.decode()), signature):
             raise WebhookError("sandbox signature does not match")
         body = json.loads(payload)
+        if body.get("type") == "direct.sale":
+            # The sandbox's stand-in for a Buy Button purchase. Flat, because
+            # this provider is not pretending to be Stripe's wire format —
+            # the shape Stripe actually sends is pulled apart in
+            # stripe_provider._direct_sale and tested against a recorded
+            # delivery there. What it stands in for here is everything
+            # downstream: the flow, the records and the desk screen.
+            data = body["data"]
+            return DirectSale(
+                event_id=body["id"],
+                session_id=data.get("session_id", ""),
+                customer_id=data.get("customer_id", ""),
+                subscription_id=data.get("subscription_id", ""),
+                email=data.get("email", ""),
+                name=data.get("name", ""),
+                amount_cents=int(data.get("amount_cents") or 0),
+                currency=data.get("currency", "usd"),
+                fields=dict(data.get("fields") or {}),
+                shipping=dict(data.get("shipping") or {}),
+            )
         if body.get("type") != "card.saved":
             return None
         data = body["data"]

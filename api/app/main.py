@@ -51,7 +51,7 @@ from .notify import (
     send_shipment_notice,
     send_welcome,
 )
-from .payments import PaymentError, WebhookError, build_provider
+from .payments import DirectSale, PaymentError, WebhookError, build_provider
 from .payments.fake import FakeProvider, unb64
 from . import shipping
 
@@ -621,6 +621,14 @@ async def handle_card(payload: bytes, signature: str | None,
     if event is None:
         return None
 
+    # A Buy Button sale: already paid, already on Stripe's own billing
+    # schedule, and nothing here to do but write it down. It raises no
+    # membership — see flow.record_direct_sale for why that would be worse
+    # than no record at all — so it returns before any of the welcome
+    # machinery below, which is all about a card the club will charge later.
+    if isinstance(event, DirectSale):
+        return flow.record_direct_sale(event)
+
     if event.metadata.get("membership_id"):
         return flow.replace_card(event)
 
@@ -896,6 +904,31 @@ def admin_waiting(request: Request, actor: str = Depends(require_admin)) -> HTML
         open_now=sorted(SHIPPABLE_STATES & {r["state"] for r in rows if r["status"] == "waiting"}),
         unlicensed=sorted(UNLICENSED_STATES),
     )
+
+
+@app.get("/admin/direct", response_class=HTMLResponse)
+def admin_direct(request: Request, actor: str = Depends(require_admin)) -> HTMLResponse:
+    """What the Buy Buttons have sold, and which blends to pack.
+
+    Newest first: this screen is read the morning a box goes out, not
+    browsed, so the sale somebody is looking for is almost always the last
+    one. The blend is resolved here rather than in the template, because
+    turning a stored value back into a name is the catalogue's job and a
+    template that did it would be a second place that knows the rule.
+    """
+    cat = catalogue()
+    rows = []
+    unplaced = 0
+    for row in db.all("SELECT * FROM direct_sale ORDER BY created_at DESC, id DESC"):
+        row = dict(row)
+        tier = cat.get(row["tier_key"] or "")
+        row["tier_name"] = tier.name if tier else ""
+        row["blend_label"] = cat.blend_label(row["blend_value"] or "")
+        row["paid"] = money(int(row["amount_cents"] or 0), row["currency"] or "usd")
+        if not row["blend_label"]:
+            unplaced += 1
+        rows.append(row)
+    return admin_page(request, "direct.html", "direct", rows=rows, unplaced=unplaced)
 
 
 @app.post("/admin/waiting/new")
