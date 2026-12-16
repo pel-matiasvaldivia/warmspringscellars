@@ -382,15 +382,56 @@ def test_the_labels_are_vector_and_not_a_raster_in_a_wrapper():
         assert "base64" not in body, f"{src} has something embedded as base64"
 
 
-def test_the_decaf_is_held_back_wherever_it_is_shown():
-    """Drawn, but not roasted. Both pages have to say so visually, or the
-    artwork alone reads as a product somebody can order today."""
-    for page, cls in (("index.html", "coffee-label--soon"),
-                      ("pages/coffee/index.html", "label-soon")):
-        html = (REPO / page).read_text()
-        assert cls in html, f"{page} shows the decaf at full strength"
-    # and in words, not only in opacity
-    assert "Coming soon" in (REPO / "index.html").read_text()
+def test_the_decaf_is_on_sale_and_nothing_still_calls_it_coming():
+    """It went on sale in December 2026, and the opposite of this test used
+    to stand here asserting it was held back on both pages.
+
+    A product sold while a page still says "coming soon" is worse than one
+    that is late: the visitor reads the card, decides they cannot have it,
+    and does not come back. So the holding-back has to be gone from both
+    pages at once — the dimmed label, the pill, and the words.
+
+    Scoped to the coffee markup on purpose. index.html says "Coming soon"
+    elsewhere and must go on saying it: that is the wine shelf's own
+    mechanism, where the desk can take a bottle off sale from /admin/prices.
+    A test that forbade the phrase across the page would fail for a feature
+    that has nothing to do with coffee.
+
+    Comments AND <style>/<script> come out first. This is about the markup a
+    visitor meets, not about whether a rule or a note still mentions the old
+    treatment — the CSS comment recording what used to live there failed
+    this on its first run, which is the wrong reason to go red.
+    """
+    import re
+    for page in LABEL_PAGES:
+        html = re.sub(r"<!--.*?-->|\{#.*?#\}|<style.*?</style>|<script.*?</script>",
+                      "", (REPO / page).read_text(), flags=re.S)
+        coffee = (html.split('id="coffee"')[1].split("</section>")[0]
+                  if page == "index.html" else html)
+        assert "coffee-label--soon" not in coffee, f"{page} still dims the decaf"
+        assert "label-soon" not in coffee, f"{page} still dims the decaf"
+        assert "soon-note" not in coffee, f"{page} still pills the decaf"
+        assert "Coming soon" not in coffee, f"{page} still says coming soon"
+
+
+def test_the_decaf_says_what_it_is_made_of():
+    """The one thing that kept it off sale was having nothing to say about
+    it. Sold beside two blends carrying origins and tasting notes, a third
+    card with neither reads as a product nobody has tasted."""
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    article = page.split("Richard&rsquo;s Blend</h3>")[1].split("</article>")[0]
+    for wanted in ("Chiapas", "Tasting notes", "chocolate", "caramel", "citrus"):
+        assert wanted in article, f"the decaf's card never mentions {wanted}"
+
+
+def test_every_blend_is_offered_to_a_coffee_member():
+    """The blend is chosen inside the membership, so a blend that is on sale
+    and not named in the tier's benefits is one nobody is told they can
+    pick. This is what putting it on sale actually means."""
+    for tier in catalogue().of_kind(COFFEE):
+        choice = " ".join(tier.benefits)
+        for who in ("Cecilia", "Robert", "Richard"):
+            assert who in choice, f"{tier.key} does not offer {who}'s blend"
 
 
 def test_the_decaf_is_named_the_way_the_label_names_it():
