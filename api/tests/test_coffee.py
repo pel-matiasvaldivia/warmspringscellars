@@ -325,3 +325,86 @@ def test_the_allocation_cards_stay_the_wine_clubs():
     one thing when it is two."""
     html = (REPO / "index.html").read_text()
     assert html.count('class="tier-card') == 3
+
+
+# ── Robert's label artwork ───────────────────────────────────────────────
+# Three SVGs cut out of one Illustrator board by tools/extract_coffee_labels.py
+# and served from images/coffee/. A missing one is the quietest kind of
+# breakage there is: the page still renders, the layout still holds, and the
+# only sign is a blank where the product should be — which nobody sees until
+# a customer does.
+LABEL_PAGES = ("index.html", "pages/coffee/index.html")
+
+
+def label_srcs() -> set[str]:
+    import re
+    found = set()
+    for page in LABEL_PAGES:
+        html = (REPO / page).read_text()
+        found |= set(re.findall(r'src="(/images/coffee/[^"]+)"', html))
+    return found
+
+
+def test_every_label_a_page_asks_for_is_in_the_repository():
+    srcs = label_srcs()
+    assert srcs, "no coffee labels are referenced by any page"
+    for src in sorted(srcs):
+        path = REPO / src.lstrip("/")
+        assert path.exists(), f"{src} is referenced but not in the repository"
+        assert path.stat().st_size > 0, f"{src} is empty"
+
+
+def test_each_blend_has_its_own_label():
+    """One per blend, and no two blends wearing the same artwork.
+
+    The same mistake as two tiers sharing a Buy Button, in pictures: the
+    labels differ only in the one line of script at the bottom, so a
+    copy-and-paste in the markup would look almost right.
+    """
+    assert label_srcs() == {
+        "/images/coffee/cecilias.svg",
+        "/images/coffee/roberts.svg",
+        "/images/coffee/richards-decaf.svg",
+    }
+
+
+def test_the_labels_are_vector_and_not_a_raster_in_a_wrapper():
+    """SVG is the point: shown at 104px and at 170px, from one file.
+
+    An <image> element inside would mean somebody re-exported the artwork as
+    a bitmap and wrapped it, which looks identical in review and soft on a
+    retina screen.
+    """
+    for src in sorted(label_srcs()):
+        body = (REPO / src.lstrip("/")).read_text()
+        assert body.lstrip().startswith("<?xml"), f"{src} is not an SVG document"
+        assert "<image" not in body, f"{src} has a raster image embedded in it"
+        assert "base64" not in body, f"{src} has something embedded as base64"
+
+
+def test_the_decaf_is_held_back_wherever_it_is_shown():
+    """Drawn, but not roasted. Both pages have to say so visually, or the
+    artwork alone reads as a product somebody can order today."""
+    for page, cls in (("index.html", "coffee-label--soon"),
+                      ("pages/coffee/index.html", "label-soon")):
+        html = (REPO / page).read_text()
+        assert cls in html, f"{page} shows the decaf at full strength"
+    # and in words, not only in opacity
+    assert "Coming soon" in (REPO / "index.html").read_text()
+
+
+def test_the_decaf_is_named_the_way_the_label_names_it():
+    """Robert drew "Richard's Blend". The site said "Richard Deane Blend"
+    until the artwork settled it; the person is still Richard Deane.
+
+    Comments are stripped first. This is about what a visitor is shown, and
+    the comment on the coffee page explaining WHY the name changed has to be
+    free to write the old one down — which it does, and which failed this
+    test the first time it ran.
+    """
+    import re
+    for page in LABEL_PAGES:
+        html = (REPO / page).read_text()
+        visible = re.sub(r"<!--.*?-->|\{#.*?#\}", "", html, flags=re.S)
+        assert "Richard Deane Blend" not in visible, f"{page} uses the pre-label name"
+        assert "Richard&rsquo;s Blend" in visible, f"{page} does not name the blend"

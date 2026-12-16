@@ -870,6 +870,16 @@ body {
   transition: box-shadow 0.4s, transform 0.4s;
 }
 .coffee-one:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-3px); }
+/* Robert's label, sitting above the name it repeats. width/height are on the
+   element as well so the card holds its height before the SVG arrives and
+   the band does not jump as the page settles. */
+.coffee-label {
+  display: block; width: 104px; height: auto; margin: 0 auto 1.4rem;
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(44,30,36,0.16), 0 8px 18px rgba(44,30,36,0.10);
+}
+/* Drawn, not yet roasted — the same holding-back the coffee page gives it. */
+.coffee-label--soon { opacity: 0.62; }
 .coffee-who {
   display: block; font-size: 0.6rem; letter-spacing: 0.22em;
   text-transform: uppercase; color: var(--c-text-muted);
@@ -2534,8 +2544,15 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
       and Robert each built one, with a decaf on the way. Whole bean, a bag a
       month.
     </p>
+    <!-- The labels are Robert's finished artwork, cut out of one Illustrator
+         board by tools/extract_coffee_labels.py. They are decorative here: every card
+         repeats the blend's name in text directly underneath, so an empty
+         alt is the correct one and a described image would only make a
+         screen reader say it twice. -->
     <div class="coffee-two">
       <a class="coffee-one" href="/coffee">
+        <img class="coffee-label" src="/images/coffee/cecilias.svg"
+             width="180" height="288" alt="" loading="lazy">
         <span class="coffee-who">Cecilia Valdivia</span>
         <span class="coffee-name">Cecilia&rsquo;s Blend</span>
         <span class="coffee-roast">Medium roast</span>
@@ -2543,6 +2560,8 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
           sugar, gentle citrus</span>
       </a>
       <a class="coffee-one" href="/coffee">
+        <img class="coffee-label" src="/images/coffee/roberts.svg"
+             width="180" height="287" alt="" loading="lazy">
         <span class="coffee-who">Robert Rex</span>
         <span class="coffee-name">Robert&rsquo;s Blend</span>
         <span class="coffee-roast">Dark roast</span>
@@ -2550,8 +2569,10 @@ body.menu-open .nav .nav-toggle { color: var(--c-wine); }
           caramelized brown sugar</span>
       </a>
       <a class="coffee-one" href="/coffee">
+        <img class="coffee-label coffee-label--soon" src="/images/coffee/richards-decaf.svg"
+             width="180" height="288" alt="" loading="lazy">
         <span class="coffee-who">Richard Deane</span>
-        <span class="coffee-name">Richard Deane Blend</span>
+        <span class="coffee-name">Richard&rsquo;s Blend</span>
         <span class="coffee-roast">Decaf</span>
         <span class="coffee-notes soon">Coming soon</span>
       </a>

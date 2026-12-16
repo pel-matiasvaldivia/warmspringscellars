@@ -51,10 +51,9 @@
   --c-footer-bg: #2c1e24;
   --c-footer-text: #b8a0a6;
   --shadow-card: 0 1px 4px rgba(92,0,55,0.05), 0 4px 16px rgba(92,0,55,0.03);
-  /* The bag is printed, so its colours are ink and do not follow the theme:
-     burgundy stock, white mark. Same two as the bottle labels. */
-  --bag-stock: #5c0037;
-  --bag-ink: #faf8f5;
+  /* --bag-stock and --bag-ink lived here while the bag was drawn in CSS out
+     of the house's two inks. The real label arrived in December 2026 and
+     carries its own colours inside the artwork, so nothing reads them now. */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -160,48 +159,29 @@ p + p { margin-top: 1.1rem; }
   padding: 1.9rem 0; margin: 2.4rem 0;
 }
 
-/* ── the bag ──
-   A stand-in, not the artwork: Robert is drawing the label. It is here
-   because a coffee anybody is asked to buy should be something they can
-   picture, and it is built from the house's own two inks and the same mark
-   as the bottles so the stand-in cannot drift off-brand while it waits. */
-.bag {
-  width: 170px; aspect-ratio: 5 / 7; margin: 0 auto;
-  position: relative; border-radius: 3px 3px 2px 2px;
-  background:
-    linear-gradient(100deg, rgba(0,0,0,0.20) 0 7%, rgba(255,255,255,0.07) 7% 16%,
-                    rgba(0,0,0,0) 16% 84%, rgba(255,255,255,0.05) 84% 93%,
-                    rgba(0,0,0,0.22) 93% 100%),
-    var(--bag-stock);
+/* ── the label ──
+   Robert's finished artwork, December 2026. This replaced a stand-in built
+   out of the house's two inks and the same door mark as the bottles, which
+   stood here while the label was being drawn.
+
+   The art is the three labels on one Illustrator board, each cut out to its
+   own SVG by tools/extract_coffee_labels.py. SVG rather than PNG because the whole
+   thing is line work and type: it stays sharp on any screen, and nginx
+   gzips image/svg+xml so each one is about 22kB on the wire.
+
+   No fake bag around it any more. The stand-in had a tin tie and a gloss
+   gradient because it had to read as a bag; the real thing is a printed
+   label, and dressing somebody's finished artwork in a plastic sheen would
+   only make it look like a mock-up again. */
+.label {
+  display: block; width: 170px; height: auto; margin: 0 auto;
+  border-radius: 2px;
   box-shadow: 0 2px 6px rgba(44,30,36,0.18), 0 14px 30px rgba(44,30,36,0.14);
-  display: flex; flex-direction: column; align-items: center;
-  padding: 1.45rem 0.75rem 1rem; color: var(--bag-ink); overflow: hidden;
 }
-/* The tin tie across the top of a flat-bottom bag. */
-.bag::before {
-  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 15px;
-  background: rgba(0,0,0,0.28);
-}
-.bag .door-mark { height: 34px; margin-top: 0.3rem; }
-.bag-type {
-  font-family: 'Playfair Display', 'Didot', Georgia, serif;
-  font-size: 0.5rem; letter-spacing: 0.2em; text-transform: uppercase;
-  margin-top: 0.75rem; text-align: center; line-height: 1.5;
-}
-.bag-type em { font-style: italic; text-transform: none; letter-spacing: 0.05em; }
-.bag-rule { width: 26px; height: 1px; background: var(--bag-ink);
-            opacity: 0.45; margin: 0.7rem 0; }
-/* A shade larger than the type above it. Light serif on a dark ground
-   antialiases thin and reads dimmer than the same colour does on cream, so
-   the one line that has to carry the bag gets the size to survive it. */
-.bag-name {
-  font-family: 'Playfair Display', 'Didot', Georgia, serif;
-  font-size: 0.95rem; line-height: 1.3; text-align: center;
-}
-.bag-foot {
-  margin-top: auto; font-size: 0.42rem; letter-spacing: 0.18em;
-  text-transform: uppercase; opacity: 0.75; text-align: center; line-height: 1.8;
-}
+/* The decaf is drawn but not roasted. Held back from full strength so the
+   row reads at a glance as two you can buy and one you cannot — the same
+   job .bag-blank did, on artwork instead of a stand-in. */
+.label-soon { opacity: 0.62; }
 
 /* ── the two blends ── */
 .blend {
@@ -237,10 +217,9 @@ p + p { margin-top: 1.1rem; }
 .spec dd b { color: var(--c-text); font-weight: 400; }
 
 /* A blend that is announced and not yet poured. The card is quieter than the
-   two that can be bought — no shadow, and the bag reads as unprinted stock —
-   so the eye settles on the ones somebody can actually order. */
+   two that can be bought — no shadow, and the label held back — so the eye
+   settles on the ones somebody can actually order. */
 .blend.coming { box-shadow: none; background: transparent; }
-.bag-blank { opacity: 0.55; }
 .soon-note {
   display: inline-block; margin-top: 1.2rem;
   font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
@@ -335,7 +314,7 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
 
 @media (max-width: 860px) {
   .blend { grid-template-columns: 1fr; gap: 1.75rem; padding: 1.75rem; }
-  .bag { width: 150px; }
+  .label { width: 150px; }
 }
 @media (max-width: 760px) {
   .bar { padding: 0.8rem 1.25rem; }
@@ -425,13 +404,10 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
 
     <article class="blend">
       <div>
-        <div class="bag">
-          <span class="door-mark" aria-hidden="true"></span>
-          <p class="bag-type">Warm Springs<br><em>Cellar</em></p>
-          <div class="bag-rule"></div>
-          <p class="bag-name">Cecilia&rsquo;s Blend</p>
-          <p class="bag-foot">Medium roast<br>Whole bean</p>
-        </div>
+        <img class="label" src="/images/coffee/cecilias.svg" width="180" height="288"
+             alt="The bag label for Cecilia&rsquo;s Blend: the winery&rsquo;s arched
+                  cellar doors in white line on burgundy, over Warm Springs Cellar
+                  Coffee.">
       </div>
       <div>
         <p class="blend-who">Cecilia Valdivia</p>
@@ -465,13 +441,10 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
 
     <article class="blend">
       <div>
-        <div class="bag">
-          <span class="door-mark" aria-hidden="true"></span>
-          <p class="bag-type">Warm Springs<br><em>Cellar</em></p>
-          <div class="bag-rule"></div>
-          <p class="bag-name">Robert&rsquo;s Blend</p>
-          <p class="bag-foot">Dark roast<br>Whole bean</p>
-        </div>
+        <img class="label" src="/images/coffee/roberts.svg" width="180" height="287"
+             alt="The bag label for Robert&rsquo;s Blend: the winery&rsquo;s arched
+                  cellar doors in white line on burgundy, over Warm Springs Cellar
+                  Coffee.">
       </div>
       <div>
         <p class="blend-who">Robert Rex</p>
@@ -506,21 +479,22 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
 
     {# A third blend is announced on the landing page, so it has to exist
        here too — a visitor who clicked through because of it must not find
-       a page that has never heard of it. No bag and no notes, because there
-       is nothing yet to draw or to taste. #}
+       a page that has never heard of it. Its label is drawn now, so it is
+       shown; the notes are still missing, because there is nothing yet to
+       taste. The label is what settled the name: Robert drew it "Richard's
+       Blend", not "Richard Deane Blend", and the artwork wins over the copy
+       this page used to carry. #}
     <article class="blend coming">
       <div>
-        <div class="bag bag-blank">
-          <span class="door-mark" aria-hidden="true"></span>
-          <p class="bag-type">Warm Springs<br><em>Cellar</em></p>
-          <div class="bag-rule"></div>
-          <p class="bag-name">Richard Deane Blend</p>
-          <p class="bag-foot">Decaf</p>
-        </div>
+        <img class="label label-soon" src="/images/coffee/richards-decaf.svg"
+             width="180" height="288"
+             alt="The bag label for Richard&rsquo;s Blend Decaf: the winery&rsquo;s
+                  arched cellar doors in white line on burgundy, over Warm Springs
+                  Cellar Coffee.">
       </div>
       <div>
         <p class="blend-who">Richard Deane</p>
-        <h3>Richard Deane Blend</h3>
+        <h3>Richard&rsquo;s Blend</h3>
         <p class="roast">Decaf &middot; Whole bean</p>
         <p class="long">
           A third blend is on its way, and it is decaffeinated &mdash; the cup
@@ -531,11 +505,6 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
         <p class="soon-note">Coming soon</p>
       </div>
     </article>
-
-    <p class="centred" style="margin-top:1.5rem;font-size:0.84rem;color:var(--c-text-muted)">
-      The bags above are a sketch of the house livery. Robert is drawing the
-      finished label.
-    </p>
   </div>
 </section>
 
