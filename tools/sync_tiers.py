@@ -177,26 +177,62 @@ def picks() -> str:
     return "\n".join(blocks)
 
 
-def stripe_options() -> str:
-    """The dropdown to build on each Buy Button, as plain text to paste.
+def ascii_label(choice) -> str:
+    """The combination as Stripe should display it.
 
-    Printed, not written to a file: it goes into a field in Stripe's
-    dashboard, and the only thing anybody wants here is lines they can copy
-    one at a time. HTML entities are turned back into the characters Stripe
-    should actually show.
+    Plain ASCII. The page writes "Cecilia’s × 2" with a curly apostrophe and
+    a multiplication sign, which is right for a web page and is a needless
+    risk in a form field somebody pastes into a browser. Stripe caps a label
+    at 50 characters on the Checkout Session reference and 100 on Payment
+    Links; the longest of these is 38, so neither bites.
     """
     import html
 
+    return (html.unescape(describe(choice))
+            .replace("’", "'").replace("×", "x"))
+
+
+def option_value(choice) -> str:
+    """The key Stripe hands back, which must be LETTERS AND NUMBERS ONLY.
+
+    Stripe's rule, not a preference: an option's value has to be unique and
+    alphanumeric, up to 100 characters. So the blend keys lose their hyphen
+    and each is followed by its count — "roberts1richardsdecaf1" — which is
+    both legal and still readable by whoever is reading the payment.
+    """
+    counts: dict[str, int] = {}
+    for blend in choice:
+        key = "".join(ch for ch in blend.key if ch.isalnum())
+        counts[key] = counts.get(key, 0) + 1
+    return "".join(f"{k}{n}" for k, n in counts.items())
+
+
+def stripe_options() -> str:
+    """The dropdown to build on each Buy Button, as plain text to paste.
+
+    Printed rather than written to a file: it goes into fields in Stripe's
+    dashboard by hand, and what is wanted is lines to copy one at a time.
+    """
     out = []
     cat = load_catalogue()
     for tier in cat.of_kind("coffee"):
         button = (cat_stripe().get("buttons") or {}).get(tier.key) or "(no button)"
+        choices = cat.choices(tier)
         out.append(f"{tier.name} — {button}")
-        out.append(f'  field label: "Which blends?"   (dropdown, '
-                   f'{len(cat.choices(tier))} options)')
-        for choice in cat.choices(tier):
-            out.append("    " + html.unescape(describe(choice)))
+        out.append(f'  Field type:  Dropdown')
+        out.append(f'  Label:       Which blends?')
+        out.append(f'  Options:     {len(choices)}')
         out.append("")
+        width = max(len(ascii_label(c)) for c in choices)
+        out.append(f"    {'LABEL (shown)'.ljust(width)}   VALUE (returned)")
+        for choice in choices:
+            out.append(f"    {ascii_label(choice).ljust(width)}   {option_value(choice)}")
+        out.append("")
+
+    longest = max(len(ascii_label(c)) for t in cat.of_kind("coffee")
+                  for c in cat.choices(t))
+    out.append(f"Longest label: {longest} characters (Stripe allows 50).")
+    out.append("Values are alphanumeric only, which is Stripe's rule for them.")
     return "\n".join(out)
 
 

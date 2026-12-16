@@ -540,3 +540,58 @@ def test_no_static_page_carries_a_jinja_comment():
         # just as loudly, and {{ }} would also leak whatever it names.
         assert "{%" not in body, f"{where} has a Jinja tag that renders as text"
         assert "{{" not in body, f"{where} has a Jinja expression that renders as text"
+
+
+# ── the dropdown pasted into Stripe ──────────────────────────────────────
+# tools/sync_tiers.py --stripe prints it. These are Stripe's own rules for a
+# custom-field dropdown, checked here because the place they are broken is a
+# form in somebody else's dashboard, where the only symptom is a paste that
+# will not save and no explanation of which row was at fault.
+def stripe_rows():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "sync_tiers", REPO / "tools" / "sync_tiers.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cat = catalogue()
+    return [(mod.ascii_label(c), mod.option_value(c))
+            for t in cat.of_kind(COFFEE) for c in cat.choices(t)]
+
+
+def test_every_option_value_is_alphanumeric():
+    """Stripe's rule, in its own words: unique to this option, alphanumeric,
+    up to 100 characters. A hyphen or a plus sign is refused."""
+    for label, value in stripe_rows():
+        assert value.isalnum(), f"{label!r} has a value Stripe refuses: {value!r}"
+        assert len(value) <= 100, f"{label!r} has a value over 100 characters"
+
+
+def test_no_two_boxes_share_a_value_within_a_size():
+    """Two options with one value is a payment nobody can read back."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "sync_tiers", REPO / "tools" / "sync_tiers.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cat = catalogue()
+    for tier in cat.of_kind(COFFEE):
+        values = [mod.option_value(c) for c in cat.choices(tier)]
+        assert len(values) == len(set(values)), f"{tier.key} repeats a value"
+
+
+def test_the_labels_fit_and_are_plain_ascii():
+    """50 is the tighter of the two limits Stripe documents. ASCII because
+    these are typed or pasted into a browser form, and a curly apostrophe
+    that arrives mangled is a label nobody notices is wrong."""
+    for label, _ in stripe_rows():
+        assert len(label) <= 50, f"{label!r} is {len(label)} characters"
+        assert label.isascii(), f"{label!r} is not plain ASCII"
+
+
+def test_the_dropdown_offers_exactly_what_the_page_does():
+    """The page and the till are the same list or the whole thing is
+    pointless: a member picks a box at checkout that the page never
+    advertised, or sees one on the page they cannot choose."""
+    cat = catalogue()
+    assert len(stripe_rows()) == sum(
+        len(cat.choices(t)) for t in cat.of_kind(COFFEE))
