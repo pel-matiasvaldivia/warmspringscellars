@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Warm Springs Cellar — Visits &amp; Tastings</title>
+<!--
+  The source of brochures/tastings.pdf, which Cecilia emails to guests who
+  ask what a visit costs. Rendered by tools/render_brochure.mjs.
+
+  A page rather than a drawing: it is built from the same two typefaces, the
+  same inks and the same door mark as the website, so a guest who has seen
+  one recognises the other. Written to US Letter because every guest it goes
+  to is in the United States.
+
+  Prices and wording came from Cecilia's Wine Tasting.docx, December 2026.
+  Where they change, change them here and run the tool again — the PDF is
+  generated and nothing is edited by hand.
+-->
+<style>
+/* The brand faces, served from the site's own copies rather than Google's:
+   the renderer loads them off disk, so the PDF never depends on a network
+   that might be down the day somebody rebuilds it. */
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('../fonts/playfair-display-400.woff2') format('woff2');
+  font-weight: 400 900; font-style: normal;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('../fonts/playfair-display-400-italic.woff2') format('woff2');
+  font-weight: 400 900; font-style: italic;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('../fonts/lato-400.woff2') format('woff2');
+  font-weight: 400; font-style: normal;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('../fonts/lato-700.woff2') format('woff2');
+  font-weight: 700; font-style: normal;
+}
+
+:root {
+  --wine: #5c0037;
+  --wine-deep: #43002a;
+  --gold: #a38840;
+  --bg: #faf8f5;
+  --text: #2c1e24;
+  --text-2: #5c4650;
+  --muted: #9a8890;
+  --rule: #e2d8d0;
+}
+
+/* No dark-mode block anywhere in this file, deliberately. A PDF carries the
+   colours it was printed with, and a renderer that happened to be in dark
+   mode would otherwise produce a brochure nobody could print. */
+
+@page { size: letter; margin: 0; }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Lato', system-ui, sans-serif;
+  color: var(--text); background: var(--bg);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+.sheet {
+  width: 8.5in; height: 11in;
+  padding: 0.55in 0.78in 0.45in;
+  display: flex; flex-direction: column;
+}
+
+/* ── masthead ── */
+.head { text-align: center; }
+
+.door-mark {
+  display: block; width: 36px; aspect-ratio: 230 / 224;
+  margin: 0 auto 0.45rem; background-color: var(--wine);
+  -webkit-mask: url('../images/door-mark.svg') center / contain no-repeat;
+          mask: url('../images/door-mark.svg') center / contain no-repeat;
+}
+
+.wordmark {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.42rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--wine); line-height: 1;
+}
+.wordmark em {
+  font-style: italic; text-transform: none; letter-spacing: 0.02em;
+}
+
+.est {
+  margin-top: 0.42rem; font-size: 0.54rem; letter-spacing: 0.26em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+.rule {
+  width: 46px; height: 1px; background: var(--gold);
+  margin: 0.85rem auto 0; opacity: 0.8;
+}
+
+.title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.95rem; line-height: 1.1; margin-top: 0.8rem;
+}
+
+.standfirst {
+  max-width: 29rem; margin: 0.55rem auto 0;
+  font-size: 0.8rem; line-height: 1.65; color: var(--text-2);
+}
+
+/* ── the experiences ── */
+.list { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+
+.exp {
+  border: 1px solid var(--rule); background: #fff;
+  padding: 0.85rem 1.1rem 0.95rem;
+}
+/* The way in is marked, quietly. Not because it is the most booked — nobody
+   here knows that — but because it is the cheapest, the shortest and the
+   only one without a minimum party, so it is the one a stranger can say yes
+   to. A left edge in the house ink rather than a badge, which on a sheet
+   this size would shout. */
+.exp.lead { border-left: 3px solid var(--wine); }
+
+.exp h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 400; font-size: 1.1rem; color: var(--wine); line-height: 1.25;
+}
+
+/* Price, party size and duration on one line. They are what a guest
+   compares between the three, so they sit together and in the same order
+   every time rather than inside the prose. */
+.meta {
+  margin-top: 0.38rem; font-size: 0.57rem; letter-spacing: 0.13em;
+  text-transform: uppercase; color: var(--text-2);
+}
+.meta b { color: var(--wine); font-weight: 700; }
+.meta span { color: var(--rule); margin: 0 0.5em; }
+
+.exp p {
+  margin-top: 0.55rem; font-size: 0.78rem; line-height: 1.58; color: var(--text-2);
+}
+
+.included {
+  margin-top: 0.45rem; font-size: 0.7rem; line-height: 1.5;
+  color: var(--wine); font-style: italic;
+}
+
+/* ── foot ── */
+.foot {
+  margin-top: auto; padding-top: 1rem; text-align: center;
+}
+.foot .rule { margin-bottom: 0.85rem; }
+
+.foot .ask {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.95rem; color: var(--text);
+}
+.contact {
+  margin-top: 0.45rem; font-size: 0.78rem; line-height: 1.75; color: var(--text-2);
+}
+.contact a { color: var(--wine); text-decoration: none; }
+.where {
+  margin-top: 0.7rem; font-size: 0.6rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--muted); line-height: 2;
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="head">
+    <span class="door-mark"></span>
+    <p class="wordmark">Warm Springs <em>Cellar</em></p>
+    <p class="est">Est. 1982 &middot; Glen Ellen, Sonoma Valley</p>
+    <div class="rule"></div>
+    <h1 class="title">Visits &amp; Tastings</h1>
+    <p class="standfirst">
+      A thousand cases a year, made by hand on the estate. Everything below is
+      by appointment, poured by the people who made it, and kept small on
+      purpose.
+    </p>
+  </header>
+
+  <main class="list">
+
+    <article class="exp lead">
+      <h2>Wine Tasting</h2>
+      <p class="meta">
+        <b>$25 per guest</b><span>&middot;</span>Minimum 2 guests<span>&middot;</span>45&ndash;60 minutes
+      </p>
+      <p>
+        A tasting of our current-release wines, paired with a curated
+        family-style board of local Sonoma County artisanal cheeses, cured
+        charcuterie, marinated olives, seasonal fruit and freshly baked
+        sourdough.
+      </p>
+      <p class="included">Complimentary with wine club enrollment.</p>
+    </article>
+
+    <article class="exp">
+      <h2>The Sonoma Vineyard Table</h2>
+      <p class="meta">
+        <b>$100 per guest</b><span>&middot;</span>6 to 10 guests<span>&middot;</span>120 minutes
+      </p>
+      <p>
+        An unhurried, three-course wine country lunch hosted at our boutique
+        winery. Seasonal Sonoma ingredients from start to finish, each course
+        paired with our limited-production wines, concluding with a house
+        dessert and freshly ground, artisanal whole-bean coffee. Designed for
+        small groups seeking an authentic connection to the vineyard.
+      </p>
+      <p class="included">
+        Includes a private invitation to join our capped, 500-member wine club.
+      </p>
+    </article>
+
+    <article class="exp">
+      <h2>The Collector&rsquo;s Allocation &amp; Culinary Pairing</h2>
+      <p class="meta">
+        <b>$135 per guest</b><span>&middot;</span>6 to 10 guests<span>&middot;</span>2 hours
+      </p>
+      <p>
+        For enthusiasts who appreciate the art of the table. The afternoon
+        begins in the cellar with a barrel tasting alongside the winemaker,
+        before moving to a seated pairing with wines from our upcoming club
+        release. Each pour is matched with a seasonal, winemaker-prepared
+        lunch crafted to elevate the structure and character of our boutique
+        Sonoma wines.
+      </p>
+      <p class="included">
+        Guests receive first-priority access to claim an open spot on our
+        500-member allocation roster.
+      </p>
+    </article>
+
+  </main>
+
+  <footer class="foot">
+    <div class="rule"></div>
+    <p class="ask">To book, or to ask us anything</p>
+    <p class="contact">
+      <a href="mailto:cecilia.valdivia@warmspringscellar.com">cecilia.valdivia@warmspringscellar.com</a><br>
+      707.318-0167
+    </p>
+    <p class="where">
+      1310 Warm Springs Rd, Glen Ellen, CA 95442<br>
+      warmspringscellar.com &middot; By appointment only
+    </p>
+  </footer>
+
+</div>
+</body>
+</html>
