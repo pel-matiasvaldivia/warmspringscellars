@@ -64,6 +64,50 @@ class Tier:
 
 
 @dataclass(frozen=True)
+class Blend:
+    """One of the coffees. Not a tier: a tier is a number of bags."""
+
+    key: str
+    name: str
+    # The name to use inside a combination, where the full one repeated three
+    # times is unreadable: "Cecilia's + Robert's + Richard's decaf".
+    short: str
+    roast: str
+
+
+def combinations(blends: tuple[Blend, ...], bags: int) -> tuple[tuple[Blend, ...], ...]:
+    """Every set of bags a member on this tier may ask for.
+
+    A multiset, not a selection. Two bags of the same blend is a real choice
+    and so is one of each, while "Cecilia's then Robert's" and "Robert's then
+    Cecilia's" are the same box — so this is combinations WITH replacement,
+    which is what combinations_with_replacement means and why it is not
+    permutations or a plain product.
+
+    Three blends gives six combinations over two bags and ten over three.
+    Computed rather than listed, so the day a fourth blend is added the page,
+    the tests and the dropdown Stripe shows all move together.
+    """
+    from itertools import combinations_with_replacement
+
+    return tuple(combinations_with_replacement(blends, bags))
+
+
+def describe(combination: tuple[Blend, ...]) -> str:
+    """"Robert's × 2 + Richard's decaf" — what the member picks off a list.
+
+    Counted rather than repeated, because "Robert's + Robert's" reads like a
+    mistake somebody made typing it, and a member scanning ten lines for the
+    one they want needs the number to be the thing that differs.
+    """
+    counts: dict[str, int] = {}
+    for blend in combination:
+        counts[blend.short] = counts.get(blend.short, 0) + 1
+    return " + ".join(f"{name} &times; {n}" if n > 1 else name
+                      for name, n in counts.items())
+
+
+@dataclass(frozen=True)
 class Catalogue:
     currency: str
     # The wine calendar, kept under its old names because /api/catalogue has
@@ -72,9 +116,24 @@ class Catalogue:
     shipment_months: tuple[int, ...]
     calendars: dict[str, tuple[int, tuple[int, ...]]]
     tiers: tuple[Tier, ...]
+    blends: tuple[Blend, ...]
 
     def get(self, key: str) -> Tier | None:
         return next((t for t in self.tiers if t.key == key), None)
+
+    def blend(self, key: str) -> Blend | None:
+        return next((b for b in self.blends if b.key == key), None)
+
+    def choices(self, tier: Tier) -> tuple[tuple[Blend, ...], ...]:
+        """What this tier's member may ask to be sent.
+
+        Wine gets nothing: what goes in a wine box is the winery's choice
+        from the current release, which is what the terms promise and what
+        the allocation means. Only coffee is chosen by the member.
+        """
+        if tier.is_wine:
+            return ()
+        return combinations(self.blends, tier.bottles)
 
     def calendar(self, kind: str) -> tuple[int, tuple[int, ...]]:
         """How often a kind ships, and in which months.
@@ -130,7 +189,16 @@ def catalogue() -> Catalogue:
     if unknown:
         raise ValueError("tiers.json has tiers with no calendar: "
                          + ", ".join(sorted(unknown)))
+    blends = tuple(
+        Blend(key=b["key"], name=b["name"], short=b["short"], roast=b["roast"])
+        for b in raw.get("blends", {}).get("options", [])
+    )
+    if len({b.key for b in blends}) != len(blends):
+        raise ValueError("tiers.json has duplicate blend keys")
+    if any(t.kind == COFFEE for t in tiers) and not blends:
+        raise ValueError("tiers.json sells coffee but names no blends")
     return Catalogue(
+        blends=blends,
         currency=raw["currency"],
         shipments_per_year=int(raw["shipments_per_year"]),
         shipment_months=tuple(int(m) for m in raw["shipment_months"]),

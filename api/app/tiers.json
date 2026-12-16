@@ -198,6 +198,53 @@
       ]
     }
   ],
+  "blends": {
+    "_comment": [
+      "The three coffees, and the rule for what a member may ask to be sent.",
+      "",
+      "A COFFEE TIER IS A NUMBER OF BAGS, NOT A BLEND. The member buys two",
+      "pounds or three and then says which blends those bags should be, and",
+      "they do not have to be the same one: two bags can be Robert's and the",
+      "decaf, or Cecilia's and Robert's, or two of anything. Cecilia's",
+      "decision, December 2026, correcting an earlier reading of this where",
+      "each blend would have had its own Stripe link.",
+      "",
+      "So the choice is a MULTISET, not a selection: order does not matter and",
+      "repeats are allowed. Two bags from three blends is six combinations,",
+      "three bags is ten. Nothing hardcodes those numbers — catalogue.py",
+      "computes them from this list and the tier's bag count, so adding a",
+      "fourth blend changes the offer everywhere at once.",
+      "",
+      "WATCH THE COUNT IF A FOURTH BLEND ARRIVES. Ten is exactly the number",
+      "of options Stripe allows on a dropdown built in the dashboard, and the",
+      "three-bag tier is at ten today. A fourth blend takes three bags to",
+      "twenty, which the dashboard will not take — those have to be added",
+      "through Stripe's API instead, where the limit is 200.",
+      "",
+      "`short` is the name used in a list of combinations, where the full",
+      "name three times over is unreadable. `name` is what the label says."
+    ],
+    "options": [
+      {
+        "key": "cecilias",
+        "name": "Cecilia&rsquo;s Blend",
+        "short": "Cecilia&rsquo;s",
+        "roast": "Medium roast"
+      },
+      {
+        "key": "roberts",
+        "name": "Robert&rsquo;s Blend",
+        "short": "Robert&rsquo;s",
+        "roast": "Dark roast"
+      },
+      {
+        "key": "richards-decaf",
+        "name": "Richard&rsquo;s Blend Decaf",
+        "short": "Richard&rsquo;s decaf",
+        "roast": "Decaf"
+      }
+    ]
+  },
   "stripe": {
     "_comment": [
       "The Buy Buttons the public pages check out through, made in the Stripe",
