@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from .accounting.queue import enqueue
-from .catalogue import Tier, catalogue
+from .catalogue import Tier, catalogue, parse_reference
 from .config import SHIPPABLE_STATES, US_STATES, Settings
 from .db import Database, log, next_in_sequence, now
 from .payments import CardSaved, DirectSale, PaymentProvider, as_metadata
@@ -605,6 +605,18 @@ class Flow:
 
         Returns the row id, or None for a delivery already recorded.
         """
+        # Two ways the blend can arrive, and the order matters.
+        #
+        # A custom field on the Stripe button is the stronger one: it is the
+        # customer's own answer, typed into Stripe's own checkout, and it
+        # cannot be stale.
+        #
+        # The client-reference-id is the other, and it is what the coffee
+        # page actually uses: the visitor picks a box on our page, the
+        # button is built carrying that choice, and Stripe hands it back on
+        # the completed session. It needs nothing configured in the
+        # dashboard, which is why it is there — but it comes off a public
+        # page, so it is parsed and looked up rather than believed.
         blend = ""
         for key, answer in event.fields.items():
             if "".join(ch for ch in key.lower() if ch.isalnum()) == self.BLEND_FIELD:
@@ -612,6 +624,15 @@ class Flow:
                 break
 
         cat = catalogue()
+        if not blend and event.reference:
+            ref_tier, ref_blend = parse_reference(event.reference)
+            # Only if it names a box this catalogue actually sells. A
+            # reference somebody typed, or one left over from blends that
+            # have since changed, must not become an instruction to the desk.
+            if cat.tier_for_value(ref_blend) and \
+                    cat.tier_for_value(ref_blend).key == ref_tier:
+                blend = ref_blend
+
         tier = cat.tier_for_value(blend)
 
         with self.db.transaction() as con:

@@ -61,10 +61,16 @@ class DirectSale:
     `fields` is every custom-field answer on the session, kept whole. The one
     the winery needs is the blend, and keeping the rest costs nothing and
     means a field added in Stripe is recorded from the day it is added.
+
+    `reference` is the client-reference-id the page put on the button before
+    the customer clicked it, which is the other way the blend arrives and
+    the one that works without anything being configured in Stripe. It is a
+    string from a public page: parse it, never trust it.
     """
 
     event_id: str
     session_id: str
+    reference: str
     customer_id: str
     subscription_id: str
     email: str

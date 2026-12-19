@@ -127,6 +127,41 @@ def value_for(combination: tuple[Blend, ...]) -> str:
     return "".join(f"{k}{n}" for k, n in counts.items())
 
 
+def reference_for(tier_key: str, combination: tuple[Blend, ...]) -> str:
+    """What the page hands Stripe so the payment comes back knowing the box.
+
+    It goes on the Buy Button as `client-reference-id` and returns on the
+    completed checkout. Stripe takes alphanumerics, dashes and underscores,
+    up to 200 characters, and SILENTLY DROPS anything else — a reference
+    with a space or a colon in it does not fail, it simply never arrives,
+    and the sale lands with no blend on it.
+
+    So the separator is an underscore: tier keys use dashes and a blend
+    value is alphanumeric, which leaves `_` free to split on and nothing to
+    escape. "coffee-two-pound_roberts1richardsdecaf1" is 38 characters, well
+    inside the limit even if a fourth blend lengthens it.
+
+    This is a public page, so the reference is visible to anyone who reads
+    the markup. It says what somebody is about to order and nothing else:
+    no name, no address, no id of any kind.
+    """
+    return f"{tier_key}_{value_for(combination)}"
+
+
+def parse_reference(reference: str) -> tuple[str, str]:
+    """A reference back into the tier and the blends. ("", "") if it is not one.
+
+    Deliberately total rather than raising: this parses a string that came
+    from the open internet, through a payment, and a webhook that threw on a
+    reference somebody had tampered with would be a webhook that stopped
+    recording real sales.
+    """
+    tier_key, _, value = reference.partition("_")
+    if not tier_key or not value:
+        return "", ""
+    return tier_key, value
+
+
 def describe(combination: tuple[Blend, ...]) -> str:
     """"Robert's × 2 + Richard's decaf" — what the member picks off a list.
 

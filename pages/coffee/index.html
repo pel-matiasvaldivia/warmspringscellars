@@ -229,17 +229,13 @@ p + p { margin-top: 1.1rem; }
 /* Scoped to the anchor: the two-pound card is a div now, and a card that
    lifts under the cursor but cannot be clicked anywhere except the button
    inside it promises something it does not do. */
-a.size:hover { transform: translateY(-3px);
-  box-shadow: 0 2px 8px rgba(92,0,55,0.09), 0 10px 28px rgba(92,0,55,0.06); }
+/* The cards are no longer links: each one is chosen inside. */
 
 /* Stripe draws the button inside an iframe it owns, so its colour, typeface
    and corners are settings on the button in the Stripe dashboard, not CSS.
    The margin matches .choose above so the two cards line up, and the floor
    holds the card's height while the script is still loading or if it never
    arrives. */
-.size .buy { margin-top: 1.1rem; min-height: 46px; }
-.size .buy stripe-buy-button { display: block; }
-stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
 .size span { display: block; }
 .size .choose {
   margin-top: 1.1rem; font-size: 0.64rem; letter-spacing: 0.18em;
@@ -254,20 +250,49 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
   font-size: 2.1rem; color: var(--c-wine); line-height: 1.1; margin: 0.5rem 0 0.2rem;
 }
 .size .per { font-size: 0.74rem; color: var(--c-text-muted); }
-/* ── what you may ask for ──
-   Two columns of combinations, one per size. Left-aligned inside a centred
-   section on purpose: these are a list to scan down for the one you want,
-   and centred list items make every line start in a different place. */
-.picks {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
-  max-width: 34rem; margin: 2.4rem auto 0; text-align: left;
+/* ── choosing the box ──
+   A visitor picks which blends go in their bags before any Stripe button
+   exists. The button is then built carrying that choice, which is the only
+   way the winery learns what to pack without anything being configured in
+   the Stripe dashboard. */
+.pick-open, .pick, .pick-again {
+  font-family: inherit; cursor: pointer; background: none;
+  border: 0; color: var(--c-wine);
 }
-.pick h3 {
-  font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--c-text-muted); font-weight: 400; margin-bottom: 0.9rem;
+.pick-open {
+  margin-top: 1.1rem; font-size: 0.64rem; letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
-.pick ul { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; }
-.pick li { font-size: 0.82rem; line-height: 1.5; color: var(--c-text-secondary); }
+.pick-open:hover { color: var(--c-wine-deep); }
+
+.pick-list { margin-top: 1rem; text-align: left; }
+.pick-head {
+  font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--c-text-muted); margin-bottom: 0.6rem; text-align: center;
+}
+/* Each option is a real button, not a radio with a label: it is one tap to
+   choose, and a list of ten radios on a phone is a list nobody finishes. */
+.pick {
+  display: block; width: 100%; text-align: left;
+  padding: 0.5rem 0.65rem; font-size: 0.82rem; line-height: 1.35;
+  color: var(--c-text-secondary); border: 1px solid var(--c-border);
+  border-radius: 2px; margin-bottom: 0.4rem; transition: all 0.2s;
+}
+.pick:hover { border-color: var(--c-wine); color: var(--c-wine); }
+
+.chosen-box { margin-top: 1rem; }
+.chosen-line {
+  font-size: 0.8rem; color: var(--c-text-secondary); margin-bottom: 0.7rem;
+  line-height: 1.4;
+}
+.chosen-line b { color: var(--c-text); font-weight: 400; }
+.pick-again {
+  font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: underline; padding: 0; margin-left: 0.35rem;
+}
+.buy { min-height: 46px; }
+.buy stripe-buy-button { display: block; }
+stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
 
 .steps {
   list-style: none; counter-reset: s; max-width: 32rem; margin: 2.2rem auto 0;
@@ -329,7 +354,6 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
   .sizes, .pair { grid-template-columns: 1fr; gap: 1rem; }
   /* Two columns of combinations do not fit a phone; stacked, the headings
      are what keeps the six apart from the ten. */
-  .picks { grid-template-columns: 1fr; gap: 1.75rem; }
   .spec dl { grid-template-columns: 1fr; gap: 0; }
   .spec dt { padding-top: 1rem; }
   .spec dd { padding-top: 0.2rem; }
@@ -552,71 +576,73 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
       change the blend, pause or stop whenever you like.
     </p>
 
-    <!-- Both sizes check out here. The ids are the ones in
-         api/app/tiers.json, and test_buy_buttons.py refuses any that are not
-         — including the two sharing one, which is how the three-pound tier
-         spent its first week with no button at all. -->
+    <!-- The sizes, and the box each one may be. Written by
+         tools/sync_tiers.py out of api/app/tiers.json: the prices, the Buy
+         Button ids and every combination of blends come from there, and
+         `--check` fails if this has drifted from it.
+
+         The chooser is the point. A visitor picks their box BEFORE the
+         Stripe button exists, and the button is then built carrying that
+         choice as its client-reference-id, which Stripe hands back on the
+         completed payment. That is how /admin/direct knows what to pack.
+         Stripe silently drops a reference it does not like, so the value is
+         built by app/catalogue.reference_for and nowhere else. -->
     <div class="sizes">
-      <div class="size">
-        <span class="oz">Two pounds</span>
+      <!-- coffee:start — generated by tools/sync_tiers.py, do not edit by hand -->
+      <div class="size" data-key="coffee-two-pound"
+           data-button="buy_btn_1UlDJBQ4GBPqs6ivhMQ9xh5t" data-pk="pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO">
+        <span class="oz">Two Pounds</span>
         <span class="price">$51</span>
         <span class="per">a month &middot; shipping included</span>
-        <span class="buy">
-          <stripe-buy-button
-            buy-button-id="buy_btn_1UlDJBQ4GBPqs6ivhMQ9xh5t"
-            publishable-key="pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO"
-          ></stripe-buy-button>
-        </span>
+        <button type="button" class="pick-open">Choose your blends &rarr;</button>
+        <div class="pick-list" hidden>
+          <p class="pick-head">Which 2 bags?</p>
+          <button type="button" class="pick" data-ref="coffee-two-pound_cecilias2">Cecilia&rsquo;s &times; 2</button>
+          <button type="button" class="pick" data-ref="coffee-two-pound_cecilias1roberts1">Cecilia&rsquo;s + Robert&rsquo;s</button>
+          <button type="button" class="pick" data-ref="coffee-two-pound_cecilias1richardsdecaf1">Cecilia&rsquo;s + Richard&rsquo;s decaf</button>
+          <button type="button" class="pick" data-ref="coffee-two-pound_roberts2">Robert&rsquo;s &times; 2</button>
+          <button type="button" class="pick" data-ref="coffee-two-pound_roberts1richardsdecaf1">Robert&rsquo;s + Richard&rsquo;s decaf</button>
+          <button type="button" class="pick" data-ref="coffee-two-pound_richardsdecaf2">Richard&rsquo;s decaf &times; 2</button>
+        </div>
+        <div class="chosen-box" hidden>
+          <p class="chosen-line"><b></b> <button type="button" class="pick-again">change</button></p>
+          <div class="buy"></div>
+        </div>
       </div>
-      <div class="size">
-        <span class="oz">Three pounds</span>
+      <div class="size" data-key="coffee-three-pound"
+           data-button="buy_btn_1UmxdoQ4GBPqs6ivR3eTi7zm" data-pk="pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO">
+        <span class="oz">Three Pounds</span>
         <span class="price">$78</span>
         <span class="per">a month &middot; shipping included</span>
-        <span class="buy">
-          <stripe-buy-button
-            buy-button-id="buy_btn_1UmxdoQ4GBPqs6ivR3eTi7zm"
-            publishable-key="pk_live_51UXORpQ4GBPqs6ivbFJeZahUoSvS7PRVFqs3VeuuofJ5JgfWHUcyJRn2dPO8hruzleydcTnf799CvEWsM1JdepWg00wARE7UcO"
-          ></stripe-buy-button>
-        </span>
+        <button type="button" class="pick-open">Choose your blends &rarr;</button>
+        <div class="pick-list" hidden>
+          <p class="pick-head">Which 3 bags?</p>
+          <button type="button" class="pick" data-ref="coffee-three-pound_cecilias3">Cecilia&rsquo;s &times; 3</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_cecilias2roberts1">Cecilia&rsquo;s &times; 2 + Robert&rsquo;s</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_cecilias2richardsdecaf1">Cecilia&rsquo;s &times; 2 + Richard&rsquo;s decaf</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_cecilias1roberts2">Cecilia&rsquo;s + Robert&rsquo;s &times; 2</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_cecilias1roberts1richardsdecaf1">Cecilia&rsquo;s + Robert&rsquo;s + Richard&rsquo;s decaf</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_cecilias1richardsdecaf2">Cecilia&rsquo;s + Richard&rsquo;s decaf &times; 2</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_roberts3">Robert&rsquo;s &times; 3</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_roberts2richardsdecaf1">Robert&rsquo;s &times; 2 + Richard&rsquo;s decaf</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_roberts1richardsdecaf2">Robert&rsquo;s + Richard&rsquo;s decaf &times; 2</button>
+          <button type="button" class="pick" data-ref="coffee-three-pound_richardsdecaf3">Richard&rsquo;s decaf &times; 3</button>
+        </div>
+        <div class="chosen-box" hidden>
+          <p class="chosen-line"><b></b> <button type="button" class="pick-again">change</button></p>
+          <div class="buy"></div>
+        </div>
       </div>
+      <!-- coffee:end -->
     </div>
 
-    <!-- Every box a member on each size may ask for. Written by
-         tools/sync_tiers.py out of api/app/tiers.json, which is also where
-         the dropdown on each Stripe button gets its options — the two lists
-         have to be the same list, or somebody picks a box at the till that
-         the winery has never heard of. Run `python3 tools/sync_tiers.py`
-         after changing a blend; `--check` fails if this has drifted. -->
-    <div class="picks">
-      <!-- picks:start — generated by tools/sync_tiers.py, do not edit by hand -->
-      <div class="pick">
-        <h3>With two pounds</h3>
-        <ul>
-          <li>Cecilia&rsquo;s &times; 2</li>
-          <li>Cecilia&rsquo;s + Robert&rsquo;s</li>
-          <li>Cecilia&rsquo;s + Richard&rsquo;s decaf</li>
-          <li>Robert&rsquo;s &times; 2</li>
-          <li>Robert&rsquo;s + Richard&rsquo;s decaf</li>
-          <li>Richard&rsquo;s decaf &times; 2</li>
-        </ul>
-      </div>
-      <div class="pick">
-        <h3>With three pounds</h3>
-        <ul>
-          <li>Cecilia&rsquo;s &times; 3</li>
-          <li>Cecilia&rsquo;s &times; 2 + Robert&rsquo;s</li>
-          <li>Cecilia&rsquo;s &times; 2 + Richard&rsquo;s decaf</li>
-          <li>Cecilia&rsquo;s + Robert&rsquo;s &times; 2</li>
-          <li>Cecilia&rsquo;s + Robert&rsquo;s + Richard&rsquo;s decaf</li>
-          <li>Cecilia&rsquo;s + Richard&rsquo;s decaf &times; 2</li>
-          <li>Robert&rsquo;s &times; 3</li>
-          <li>Robert&rsquo;s &times; 2 + Richard&rsquo;s decaf</li>
-          <li>Robert&rsquo;s + Richard&rsquo;s decaf &times; 2</li>
-          <li>Richard&rsquo;s decaf &times; 3</li>
-        </ul>
-      </div>
-      <!-- picks:end -->
-    </div>
+    <noscript>
+      <p class="centred" style="margin-top:1.5rem">
+        Checking out here needs JavaScript. Without it,
+        <a href="/?tier=coffee-two-pound#join">send us a request</a> and we
+        will write back.
+      </p>
+    </noscript>
 
     <ol class="steps">
       <li>Pick your size and pay by card, here on this page.</li>
@@ -698,5 +724,79 @@ stripe-buy-button:not(:defined) { display: block; min-height: 46px; }
   </p>
 </footer>
 
+<script>
+// Choosing the box, then paying for it.
+//
+// The Stripe Buy Button is built here rather than written into the page,
+// because it has to carry the visitor's choice as its client-reference-id
+// and the element reads that attribute when it is defined. Building it
+// after the choice is what guarantees the two agree — an attribute changed
+// on a button Stripe has already drawn is an attribute Stripe has already
+// read.
+//
+// If this script never runs, the cards show their price and the <noscript>
+// above sends the visitor to the request form. Nothing here is the only way
+// to reach the winery.
+(function () {
+  'use strict';
+  var KEY = null;
+
+  function show(el, on) { if (el) el.hidden = !on; }
+
+  function build(card, ref, label) {
+    var box = card.querySelector('.chosen-box');
+    var holder = box.querySelector('.buy');
+    box.querySelector('.chosen-line b').textContent = label;
+
+    // Replace rather than reuse: a second choice must not leave the first
+    // button underneath it, still carrying the first reference.
+    var btn = document.createElement('stripe-buy-button');
+    btn.setAttribute('buy-button-id', card.dataset.button);
+    btn.setAttribute('publishable-key', card.dataset.pk);
+    btn.setAttribute('client-reference-id', ref);
+    holder.replaceChildren(btn);
+
+    show(card.querySelector('.pick-list'), false);
+    show(card.querySelector('.pick-open'), false);
+    show(box, true);
+  }
+
+  function reset(card) {
+    show(card.querySelector('.chosen-box'), false);
+    card.querySelector('.buy').replaceChildren();
+    show(card.querySelector('.pick-list'), true);
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.size');
+    if (!card) return;
+
+    if (t.classList.contains('pick-open')) {
+      // One open at a time: two lists of ten on a phone is a page nobody
+      // can see the bottom of.
+      document.querySelectorAll('.size').forEach(function (other) {
+        if (other !== card) {
+          show(other.querySelector('.pick-list'), false);
+          show(other.querySelector('.pick-open'), true);
+        }
+      });
+      show(card.querySelector('.pick-list'), true);
+      show(t, false);
+      return;
+    }
+
+    if (t.classList.contains('pick')) {
+      build(card, t.dataset.ref, t.textContent.trim());
+      return;
+    }
+
+    if (t.classList.contains('pick-again')) {
+      reset(card);
+    }
+  });
+})();
+</script>
 </body>
 </html>

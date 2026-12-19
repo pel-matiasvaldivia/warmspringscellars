@@ -345,6 +345,7 @@ class StripeProvider:
         return DirectSale(
             event_id=event["id"],
             session_id=session.get("id") or "",
+            reference=str(session.get("client_reference_id") or ""),
             customer_id=str(session.get("customer") or ""),
             subscription_id=str(session.get("subscription") or ""),
             email=(details.get("email") or session.get("customer_email") or ""),

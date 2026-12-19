@@ -275,3 +275,87 @@ def test_the_same_event_cannot_be_written_twice_even_round_the_flow(tmp_path):
         raise AssertionError("the database allowed the same event twice")
     except sqlite3.IntegrityError:
         pass
+
+
+# ── the blend chosen on our page, not in Stripe's dashboard ──────────────
+# The coffee page builds the Buy Button only once a visitor has picked a
+# box, and puts that choice on it as client-reference-id. Stripe hands it
+# back on the completed session. This is the path that needs nothing
+# configured in the dashboard, so it is the one that actually runs.
+def test_a_reference_from_the_page_carries_the_blend(client):
+    from app.catalogue import catalogue, reference_for
+    cat = catalogue()
+    tier = cat.get("coffee-three-pound")
+    choice = cat.choices(tier)[4]                  # one of each
+    deliver(client, fields={}, reference=reference_for(tier.key, choice))
+
+    row = sales(client)[0]
+    assert row["blend_value"] == value_for(choice)
+    assert row["tier_key"] == "coffee-three-pound"
+
+
+def test_the_dropdown_wins_over_the_reference(client):
+    """If Stripe is also asked, the customer's own answer on the checkout is
+    the better evidence: it cannot be stale, and the page's reference can
+    be, if somebody kept a tab open across a change of blends."""
+    from app.catalogue import catalogue, reference_for
+    cat = catalogue()
+    two = cat.get("coffee-two-pound")
+    deliver(client,
+            fields={"whichblends": TWO_POUND_BOX},
+            reference=reference_for(two.key, cat.choices(two)[0]))
+    assert sales(client)[0]["blend_value"] == TWO_POUND_BOX
+
+
+def test_a_reference_naming_a_box_we_do_not_sell_is_ignored(client):
+    """It comes off a public page and travels through a payment. Anybody can
+    put anything in it, and a made-up box must not become an instruction to
+    pack something."""
+    deliver(client, fields={}, reference="coffee-two-pound_madeup9")
+    row = sales(client)[0]
+    assert row["blend_value"] is None
+    assert row["tier_key"] is None
+    assert row["email"] == "ada@example.com", "and the sale is still recorded"
+
+
+def test_a_reference_whose_tier_does_not_match_its_box_is_ignored(client):
+    """Three bags of blends named against the two-pound tier. Honouring it
+    would bill for two pounds and pack three."""
+    deliver(client, fields={}, reference="coffee-two-pound_cecilias3")
+    assert sales(client)[0]["blend_value"] is None
+
+
+def test_rubbish_in_the_reference_does_not_break_the_webhook(client):
+    """A webhook that threw on a tampered reference is a webhook that stops
+    recording real sales."""
+    for i, bad in enumerate(("_", "nounderscore", "a_b_c", "_leading", "trailing_")):
+        assert deliver(client, event_id=f"evt_bad_{i}", fields={},
+                       reference=bad).status_code == 200
+    assert all(r["blend_value"] is None for r in sales(client))
+
+
+def test_every_reference_the_page_offers_is_one_we_can_read_back():
+    """The page's buttons and the catalogue are one list or the whole
+    mechanism is decoration."""
+    import re
+    from app.catalogue import catalogue, parse_reference, reference_for
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    offered = re.findall(r'data-ref="([^"]+)"', page)
+    cat = catalogue()
+    expected = {reference_for(t.key, c)
+                for t in cat.of_kind("coffee") for c in cat.choices(t)}
+    assert set(offered) == expected
+    assert len(offered) == len(expected) == 16
+    for ref in offered:
+        tier_key, value = parse_reference(ref)
+        assert cat.tier_for_value(value).key == tier_key
+
+
+def test_the_references_are_shaped_the_way_stripe_accepts():
+    """Stripe takes alphanumerics, dashes and underscores up to 200
+    characters and SILENTLY DROPS anything else — a reference with a space
+    in it does not fail, it simply never arrives and the sale lands blind."""
+    import re
+    page = (REPO / "pages" / "coffee" / "index.html").read_text()
+    for ref in re.findall(r'data-ref="([^"]+)"', page):
+        assert re.fullmatch(r"[A-Za-z0-9_-]{1,200}", ref), ref

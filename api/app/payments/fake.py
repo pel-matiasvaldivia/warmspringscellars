@@ -93,6 +93,7 @@ class FakeProvider:
             return DirectSale(
                 event_id=body["id"],
                 session_id=data.get("session_id", ""),
+                reference=data.get("reference", ""),
                 customer_id=data.get("customer_id", ""),
                 subscription_id=data.get("subscription_id", ""),
                 email=data.get("email", ""),
