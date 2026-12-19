@@ -314,7 +314,7 @@ delivered is a conversation nobody can reconstruct six months later.
 
 ## 6. The three despatches a year
 
-Spring, Fall and Christmas. On **Releases**:
+Spring, Summer and Christmas — April, August and December. On **Releases**:
 
 1. **"Plan it"** with a name (`Spring 2026`) and the shipping date.
 2. **Compose it** — open the release and say what each tier's shipment holds.

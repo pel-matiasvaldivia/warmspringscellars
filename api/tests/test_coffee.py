@@ -126,7 +126,11 @@ def test_the_prices_the_winery_decided():
 def test_coffee_ships_monthly_and_wine_does_not():
     cat = catalogue()
     assert cat.calendar(COFFEE) == (12, tuple(range(1, 13)))
-    assert cat.calendar(WINE) == (3, (4, 10, 12))
+    # Every four months since December 2026, so that the wait between a
+    # Stripe charge and the box it pays for is the same every cycle.
+    assert cat.calendar(WINE) == (3, (4, 8, 12))
+    gaps = {(b - a) % 12 for a, b in zip((4, 8, 12), (8, 12, 4))}
+    assert gaps == {4}, "an uneven gap is what this change removed"
 
 
 def test_a_tier_says_pounds_rather_than_bottles():

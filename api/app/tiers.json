@@ -48,11 +48,28 @@
     "",
     "Every wine tier includes shipping again, so a wine order raises a",
     "single line; the shipping line and its QuickBooks item only come back",
-    "if a tier charges for carriage separately. Coffee is the open",
-    "question — its pages still say carriage is added, and its Stripe",
-    "buttons have not been checked against that.",
+    "if a tier charges for carriage separately. Coffee is the same now.",
     "",
-    "Three shipments a year now, not two: spring, fall and Christmas. The",
+    "THE WINE SHIPS EVERY FOUR MONTHS: April, August and December. It was",
+    "April, October and December until December 2026, which is three a",
+    "year but at gaps of six, two and four months — and that was fine",
+    "while the club charged when a release went out. It stopped being",
+    "fine when the Buy Buttons went up, because Stripe bills a",
+    "subscription on an even interval from the day somebody joins: a",
+    "member who signed up in January paid in May and waited until",
+    "October for the wine. Evening the calendar makes that wait the",
+    "same every cycle instead of one, three and five months.",
+    "",
+    "It does NOT align them. Each member is still anchored to their own",
+    "join date, and a Buy Button cannot be given a billing anchor. What",
+    "changed is that the gap is now constant per member.",
+    "",
+    "August is the hottest of the three and the winery already holds a",
+    "box back in a heat wave — see ICE_PACK_MONTHS in shipping.py,",
+    "which covers April through October. A held August box is a box",
+    "already paid for, which is the one case worth watching. Cecilia's",
+    "decision, December 2026: the spring and Christmas shipments were",
+    "worth keeping and the fall one was the one that could move. The",
     "months are what the despatch screens count from. Nothing bills on an",
     "interval any more: a member saves a card when they join and the club",
     "charges it when a release goes out. That is still true of anyone who",
@@ -106,7 +123,7 @@
   "shipments_per_year": 3,
   "shipment_months": [
     4,
-    10,
+    8,
     12
   ],
   "tiers": [
@@ -123,7 +140,7 @@
       "summary": "Three bottles three times a year, shipping included. The smallest allocation we send.",
       "benefits": [
         "3 bottles per shipment, from the current release",
-        "Three shipments a year (Spring, Fall &amp; Christmas)",
+        "Three shipments a year (Spring, Summer &amp; Christmas)",
         "2 complimentary tastings per visit, three visits a year",
         "Shipping included"
       ],
@@ -143,7 +160,7 @@
       "summary": "Six bottles three times a year, including wines we never release publicly.",
       "benefits": [
         "6 bottles per shipment, including library wines",
-        "Three shipments a year (Spring, Fall &amp; Christmas)",
+        "Three shipments a year (Spring, Summer &amp; Christmas)",
         "4 complimentary tastings per visit, three visits a year",
         "Annual harvest dinner with Cecilia",
         "First access to single-barrel selections",
@@ -165,7 +182,7 @@
       "summary": "A full case of every current release, three times a year. For the table that goes through it.",
       "benefits": [
         "12 bottles per shipment, every current release",
-        "Three shipments a year (Spring, Fall &amp; Christmas)",
+        "Three shipments a year (Spring, Summer &amp; Christmas)",
         "6 complimentary tastings per visit, three visits a year",
         "Annual harvest dinner with Cecilia",
         "Shipping included"
@@ -296,7 +313,7 @@
       "shipments_per_year": 3,
       "months": [
         4,
-        10,
+        8,
         12
       ]
     },
