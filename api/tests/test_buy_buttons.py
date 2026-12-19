@@ -11,7 +11,7 @@ quietly, and one of them has already happened:
 
   * **A button id is just a string.** The id handed over for the three-pound
     coffee tier was character-for-character the Full Case's. Stripe cannot
-    mean a $550 case of wine and a $63 bag of beans with one button, so a
+    mean a case of wine and a bag of beans with one button, so a
     visitor choosing coffee would have been charged for wine — and nothing in
     the page, the catalogue or Stripe would have said so.
   * **The key is copied into two files.** The publishable key sits in
@@ -80,8 +80,8 @@ def test_no_two_tiers_share_a_button():
 
     The three-pound coffee tier arrived carrying the Full Case's id. One
     button cannot be two products, so whichever tier it was not made for
-    charges the wrong price — $550 for a bag of beans, or $63 for a case of
-    wine, depending which way round the mistake fell.
+    charges the wrong price — a case of wine's price for a bag of beans,
+    or the other way round, depending which way the mistake fell.
     """
     ids = list(live().values())
     assert len(ids) == len(set(ids)), "two tiers point at the same Buy Button"

@@ -74,9 +74,11 @@
     "so the licensed-states check does not run for a coffee-only member.",
     "And the invoice says pounds rather than bottles.",
     "",
-    "COFFEE PRICES ARE $42 and $63 a month, Matias's decision of December",
-    "2026, carried over at the same $1.31 an ounce as the 16oz bag the",
-    "coffee page advertises: 2 lb is 32oz and 3 lb is 48oz.",
+    "COFFEE PRICES ARE $51 and $78 a month, carriage inside them, read",
+    "off the live Buy Buttons in December 2026. They were $42 and $63",
+    "for the beans alone — $1.31 an ounce, carried over from the 16oz",
+    "bag the page used to advertise — so $9 and $15 is what the postage",
+    "was worth to Cecilia when she folded it in.",
     "",
     "COFFEE CARRIAGE IS BILLED, not included. Matias's decision of December",
     "2026, reversing the assumption the first coffee tiers shipped with. The",
@@ -179,16 +181,16 @@
       "unit": "pound",
       "bottles": 2,
       "discount_pct": 0,
-      "price_cents": 4200,
+      "price_cents": 5100,
       "shipping_credit_cents": 0,
       "invite_only": false,
       "featured": false,
-      "summary": "Two pounds of whole bean every month, any of the three blends, with shipping billed separately.",
+      "summary": "Two pounds of whole bean every month, any of the three blends, shipping included.",
       "benefits": [
         "2 lb of whole bean a month",
         "Cecilia&rsquo;s, Robert&rsquo;s or the Richard&rsquo;s Blend decaf, your choice each month",
         "Twelve deliveries a year",
-        "Shipping billed separately"
+        "Shipping included"
       ]
     },
     {
@@ -199,16 +201,16 @@
       "unit": "pound",
       "bottles": 3,
       "discount_pct": 0,
-      "price_cents": 6300,
+      "price_cents": 7800,
       "shipping_credit_cents": 0,
       "invite_only": false,
       "featured": false,
-      "summary": "Three pounds of whole bean every month, any of the three blends, with shipping billed separately.",
+      "summary": "Three pounds of whole bean every month, any of the three blends, shipping included.",
       "benefits": [
         "3 lb of whole bean a month",
         "Cecilia&rsquo;s, Robert&rsquo;s or the Richard&rsquo;s Blend decaf, your choice each month",
         "Twelve deliveries a year",
-        "Shipping billed separately"
+        "Shipping included"
       ]
     }
   ],

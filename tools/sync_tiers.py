@@ -89,11 +89,9 @@ def card(tier: dict, stripe: dict) -> str:
     price = dollars(tier["price_cents"])
     # No figure for wine: what a box costs to send depends on where it goes,
     # and a number on a public page is a promise made to every state at once.
-    # Wine says so outright again since December 2026: the catalogue price
-    # is the whole price, carriage inside it. Coffee still bills carriage,
-    # and its rate lives on the Stripe button rather than in this
-    # repository, so it can name no figure here.
-    shipping = ("a month &middot; plus shipping"
+    # Both say so outright since December 2026: the catalogue price is the
+    # whole price, carriage inside it, for wine and for coffee alike.
+    shipping = ("a month &middot; shipping included"
                 if tier.get("kind") == "coffee"
                 else "per shipment &middot; shipping included")
     benefits = "\n".join(f"          <li>{b}</li>" for b in tier["benefits"])

@@ -116,9 +116,11 @@ def test_both_kinds_are_in_the_one_catalogue():
 
 
 def test_the_prices_the_winery_decided():
+    """Carriage inside them since December 2026, read off the live Buy
+    Buttons: $51 and $78, from $42 and $63 for the beans alone."""
     cat = catalogue()
-    assert cat.get("coffee-two-pound").price_cents == 4200
-    assert cat.get("coffee-three-pound").price_cents == 6300
+    assert cat.get("coffee-two-pound").price_cents == 5100
+    assert cat.get("coffee-three-pound").price_cents == 7800
 
 
 def test_coffee_ships_monthly_and_wine_does_not():
@@ -214,7 +216,7 @@ def test_coffee_is_not_charged_wine_freight(client):
         " WHERE membership_id = ? ORDER BY id DESC", (membership_id,))
     assert order is not None, "joining a coffee tier has to raise an order like wine"
     assert order["shipping_cents"] == 0, "coffee bills no carriage"
-    assert order["total_cents"] == 4200 == order["subtotal_cents"]
+    assert order["total_cents"] == 5100 == order["subtotal_cents"]
 
     # And the sheet WOULD have given a figure, which is what makes this a
     # branch rather than a coincidence: two of anything has a wine price.
@@ -237,25 +239,21 @@ def test_a_coffee_order_bills_no_carriage_and_a_wine_one_does(client):
 
 
 # ── the word on the paperwork ────────────────────────────────────────────
-def test_the_offer_page_says_pounds_and_bills_carriage(client):
+def test_the_offer_page_says_pounds_and_quotes_one_figure(client):
     """The first page a coffee member reads must not promise bottles.
 
-    Nor free carriage. Coffee shipped free until December 2026 and then
-    stopped, and "shipping included" was left behind on this page, on the
-    coffee page and in the catalogue's own benefits — three copies of one
-    promise, which is why there is now a test for each.
+    Nor a charge that is not coming. This assertion has now been written
+    three ways in a month — carriage included, then billed, then included
+    again — which is exactly why it is a test and not a memory: the line
+    has to agree with what the Stripe button takes, and that moved twice.
     """
     app_id = apply_(client, tier_interest=COFFEE_TIER)
     token = approve_all(client, app_id)
     page = client.get(f"/club/offer/{token}").text
     assert "Pounds" in page
-    assert "a month &middot; plus shipping" in page or \
-           "a month · plus shipping" in page
-    # Scoped to the coffee line. The wine tiers on the same page say
-    # "Shipping included" since December 2026, when carriage went inside
-    # their price — which is true of them and not of coffee.
-    assert "a month · shipping included" not in page
-    assert "a month &middot; shipping included" not in page
+    assert "a month &middot; shipping included" in page or \
+           "a month · shipping included" in page
+    assert "plus shipping" not in page
     assert "there is wine to send" not in page, \
         "the sentence about why we charge late has to cover both"
 
@@ -264,7 +262,7 @@ def test_the_offer_page_still_says_bottles_for_wine(client):
     app_id = apply_(client, tier_interest=WINE_TIER)
     token = approve_all(client, app_id)
     page = client.get(f"/club/offer/{token}").text
-    assert "Bottles" in page and "plus shipping" in page
+    assert "Bottles" in page and "shipping included" in page
 
 
 def test_the_offer_states_the_cadence_of_what_it_holds(client):
@@ -319,7 +317,7 @@ def test_the_coffee_page_quotes_the_prices_the_club_charges():
     """A page that advertises one figure and a form that charges another is
     the bug sync_tiers.py exists to prevent for wine."""
     page = (REPO / "pages" / "coffee" / "index.html").read_text()
-    for key, shown in (("coffee-two-pound", "$42"), ("coffee-three-pound", "$63")):
+    for key, shown in (("coffee-two-pound", "$51"), ("coffee-three-pound", "$78")):
         assert catalogue().get(key).price == f"{shown}.00"
         assert shown in page
 

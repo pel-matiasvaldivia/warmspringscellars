@@ -893,22 +893,17 @@ class Flow:
             # tier that charges separately again puts it back.
             shipping = 0
         else:
-            # KNOWN GAP, not a decision. Coffee carriage IS billed as of
-            # December 2026 and the public pages say "plus shipping", but no
-            # coffee rate exists anywhere in this repository to bill it from:
-            # the rate sheet in shipping.py is Crown's, for wine, priced by
-            # the bottle, and running three pounds of beans through a table
-            # that has never seen a bag of coffee would invent a number.
+            # The same, and for longer: coffee has never billed carriage
+            # here. For a few weeks in December 2026 that was a gap — the
+            # pages said "plus shipping" while this charged nothing — and
+            # the decision to put carriage inside every price closed it
+            # rather than filling it.
             #
-            # The pages that take money today are the Buy Buttons, and their
-            # carriage is a shipping rate set on the button inside Stripe,
-            # which never reaches this function. What does reach it is a
-            # coffee order raised through the request form, and that order
-            # goes out with no freight on it — the club absorbs the postage
-            # for those. Give this a rate (a flat monthly figure, or a coffee
-            # table beside shipping.py's) and the gap closes; until then the
-            # zero is a liability the desk should know about rather than a
-            # promise the catalogue makes.
+            # Which is just as well, because there was never a rate to fill
+            # it with. shipping.py is Crown's sheet for wine, priced by the
+            # bottle; three pounds of beans run through it would come back
+            # with a number invented from a table that has never seen a bag
+            # of coffee.
             shipping = 0
         # Tax is not computed. DTC wine tax depends on the destination and is
         # not something to guess at — see FLOW.md.
