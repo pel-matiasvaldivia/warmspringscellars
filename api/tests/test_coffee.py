@@ -595,3 +595,32 @@ def test_the_dropdown_offers_exactly_what_the_page_does():
     cat = catalogue()
     assert len(stripe_rows()) == sum(
         len(cat.choices(t)) for t in cat.of_kind(COFFEE))
+
+
+def test_every_image_a_static_page_asks_for_exists():
+    """A broken <img> is silent: the layout holds and the space just sits
+    there empty, so nobody finds it until a visitor does.
+
+    This swept up a real one. Robert's band pointed at robert_rex.jpg for
+    months; when it was replaced by a crop of the real photograph, a missed
+    reference would have left his card blank with nothing to say so.
+
+    Only local paths are checked. An absolute URL is somebody else's server
+    and not this test's business.
+    """
+    import re
+    pages = [REPO / "index.html"] + sorted((REPO / "pages").rglob("*.html"))
+    seen = 0
+    for page in pages:
+        html = re.sub(r"<!--.*?-->", "", page.read_text(), flags=re.S)
+        for src in re.findall(r'<img[^>]+src="([^"]+)"', html):
+            if src.startswith(("http://", "https://", "data:")):
+                continue
+            # A leading slash is the served root, which the Dockerfile builds
+            # from the repo root plus the contents of pages/.
+            target = (REPO / src.lstrip("/")) if src.startswith("/") \
+                else (page.parent / src)
+            assert target.exists(), \
+                f"{page.relative_to(REPO)} asks for {src}, which is not there"
+            seen += 1
+    assert seen >= 8, f"only {seen} images found; the sweep is not reaching them"

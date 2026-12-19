@@ -6,7 +6,8 @@ directly and degrades gracefully (placeholder art) if a file is missing.
 | Filename                 | Photo                                                   | Used in                                  |
 | ------------------------ | ------------------------------------------------------- | ---------------------------------------- |
 | `cellar-exterior.jpeg`   | The winery building with the arched wooden doors         | Hero — faded behind the headline          |
-| `robert_rex.jpg`         | Robert Rex in the vineyard, straw hat, holding a bottle  | Our Winemaker — the consultant band       |
+| `robert-rex-portrait.jpg` | Generated: Robert, cropped from `richard-deane.jpg`     | Our Winemaker — the consultant band       |
+| `robert_rex.jpg`         | **Not a photograph.** Generated, and unused since Dec 2026 | Nothing on the page — see the note below |
 | `cecilia-valdivia.jpeg`  | Cecilia Valdivia leaning on a barrel, glass in hand      | Our Winemaker — the card                  |
 | `richard-deane.jpg`      | Richard Deane with Cecilia and Robert, at the estate     | Our Winemaker — the Richard Deane band    |
 | `door-mark.svg`          | Generated: the winery's mark, from the label artwork     | Inlined once in the page, used five times |
@@ -28,6 +29,28 @@ third. The hero image is cropped wide and full-bleed.
 
 **`richard-deane.jpg` arrives finished and is placed like the rest**, which
 is worth a note only because for a while it did not.
+
+**`robert_rex.jpg` was never a photograph**, and this table listed it as one
+for months — every generated file here says "Generated:" and that one did
+not, so nothing recorded what it was. It is a synthetic image: the shirt's
+pattern dissolves under magnification, the background is mush, and the
+bottle in his hand carries a label with CABERNET SAUVIGNON set in mirror
+writing. Cecilia spotted it, which is the point — a page whose argument is
+that the wine is made by hand by people you can see cannot afford a picture
+that is none of those things.
+
+It is kept rather than deleted because deciding how Robert appears on the
+site is the winery's call and not a thing to make irreversible. Nothing
+references it. The band now shows `robert-rex-portrait.jpg`, which is him,
+cut out of the real photograph of the three of them by
+`tools/crop_portrait.py`.
+
+That crop is a worse picture and a true one: a night shot with a flash, a
+chef's jacket rather than anything to do with wine, Richard's hand on his
+shoulder, and 440×550, which is upscaled a little on a retina screen. **The
+thing that actually fixes this is a real photograph of Robert** — daylight,
+portrait, face in the upper third, ~2000px on the long edge. Drop it in,
+point the band at it, and `crop_portrait.py` can go.
 
 The first frame of the three of them was a phone shot taken in the dark at
 the end of an evening: underexposed, noisy, orange, with another winery's
