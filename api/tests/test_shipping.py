@@ -319,15 +319,27 @@ def test_a_destination_the_sheet_cannot_price_falls_back_to_the_dearest_zone():
     assert billed("", 6, 0) == 5500
 
 
-def test_the_credits_the_club_actually_offers():
-    """Glen Ellen is the usual case, so these are the figures the desk sees."""
+def test_what_a_release_costs_the_winery_to_send():
+    """Nobody is billed this any more, and somebody still pays it.
+
+    Until December 2026 these were the figures a member saw: the carrier's
+    price for their own destination, less the credit their tier put towards
+    it. Then the prices went all-in and the credits went to zero, so what
+    this sheet now answers is what the WINERY spends — which is the number
+    behind whether $25, $35 and $50 folded into the prices were enough.
+
+    Glen Ellen is the usual destination, so these are the figures the
+    despatch screen shows.
+    """
     from app.catalogue import catalogue
 
     # Wine only, and that restriction is the point rather than housekeeping:
     # this sheet is Crown's, priced by the bottle, and a coffee tier run
     # through it would come back with a number invented out of a table that
-    # has never seen a bag of beans. A coffee order bills no carriage at all
-    # — see test_flow.test_coffee_is_not_charged_wine_freight.
-    paid = {t.key: billed("California", t.bottles, t.shipping_credit_cents)
+    # has never seen a bag of beans.
+    cost = {t.key: billed("California", t.bottles, 0)
             for t in catalogue().tiers if t.is_wine}
-    assert paid == {"tasting-case": 3600, "founders-reserve": 2600, "full-case": 1700}
+    assert cost == {"tasting-case": 3600, "founders-reserve": 4600, "full-case": 5700}
+
+    # And no tier offers a credit now, because there is nothing to credit.
+    assert all(t.shipping_credit_cents == 0 for t in catalogue().tiers)

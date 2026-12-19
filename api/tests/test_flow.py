@@ -247,8 +247,8 @@ def test_request_to_shipment(client):
 
     order = client.main.db.one('SELECT * FROM "order" WHERE membership_id = ?', (membership["id"],))
     assert order["status"] == "paid"
-    # $275 of wine, and $46 of carriage to Glen Ellen less the tier's $20 credit
-    assert order["total_cents"] == 30100
+    # $310, and that is the whole of it: carriage is inside the price.
+    assert order["total_cents"] == 31000
     assert order["reference"].startswith("WSC-")
 
     invoice = client.main.db.one("SELECT * FROM invoice WHERE order_id = ?", (order["id"],))
@@ -742,55 +742,44 @@ def test_an_offer_cannot_be_used_twice(client):
     assert "already been accepted" in res.text
 
 
-def test_the_tier_that_charges_for_carriage_bills_it_as_its_own_line(client):
-    """The Tasting Case: $120 of wine and $40 of carriage, charged as two lines.
+def test_a_wine_order_is_one_line_and_no_carriage(client):
+    """The price in the catalogue is the whole price.
 
-    Carriage stays its own line because wine and shipping book to different
-    accounts in the books, and a tier that charges for it must not fold it
-    into the wine. This is the whole path, not `_create_order` alone — the
-    member picks the tier, a release charges them, and the invoice carries
-    the total of both lines.
+    Cecilia folded carriage into it in December 2026, when the Stripe
+    buttons had to quote one number to a visitor. Three tests used to stand
+    here describing the opposite — carriage as its own line, a credit coming
+    off it, two members paying different amounts — and they are gone with
+    the model they described.
+
+    What matters now is the thing that would be invisible if it broke: the
+    member must not be charged for shipping twice, once inside the price and
+    once on top, on every release, for as long as they stay.
     """
     apply_(client)
     pay(client, approve(client), "tasting-case")
 
     order = client.main.db.one('SELECT * FROM "order" ORDER BY id DESC')
-    assert order["subtotal_cents"] == 12000
-    # three bottles to California is $36 on the sheet, and this tier has no
-    # credit, so the member pays all of it
-    assert order["shipping_cents"] == 3600
-    assert order["total_cents"] == 15600
+    assert order["subtotal_cents"] == 14500
+    assert order["shipping_cents"] == 0, "carriage is already inside the price"
+    assert order["total_cents"] == 14500
     assert order["status"] == "paid"
 
     lines = client.main.db.all("SELECT * FROM order_line WHERE order_id = ? ORDER BY id",
                                (order["id"],))
-    assert len(lines) == 2
-    assert lines[0]["total_cents"] == 12000
+    assert len(lines) == 1, "a second line would be carriage charged twice"
+    assert lines[0]["total_cents"] == 14500
     assert "3 bottles" in lines[0]["description"]
-    assert "shipping" in lines[1]["description"].lower()
-    assert lines[1]["total_cents"] == 3600
 
     invoice = client.main.db.one("SELECT * FROM invoice WHERE order_id = ?", (order["id"],))
-    assert invoice["total_cents"] == 15600
+    assert invoice["total_cents"] == 14500
 
 
-def test_the_tier_credit_comes_off_the_carriage_the_member_pays(client):
-    """The Full Case puts $40 towards a box that costs $57 to Glen Ellen."""
-    apply_(client)
-    pay(client, approve(client), "full-case")
+def test_distance_no_longer_changes_what_a_member_pays(client):
+    """Glen Ellen and Brooklyn, same tier, same bill.
 
-    order = client.main.db.one('SELECT * FROM "order" ORDER BY id DESC')
-    assert order["subtotal_cents"] == 55000
-    assert order["shipping_cents"] == 1700
-    assert order["total_cents"] == 56700
-
-
-def test_two_members_on_one_tier_pay_different_carriage(client):
-    """Same wine, same credit, different distance.
-
-    This is the whole reason carriage is priced at order time rather than
-    written into the catalogue: the winery gives each of them the same $20
-    and they pay what their own box costs.
+    It is the winery that absorbs the difference now, which is the point of
+    the decision and the thing somebody will want to check when the freight
+    invoices come in.
     """
     apply_(client, email="west@example.com")
     join(client, approve(client), "founders-reserve")
@@ -800,7 +789,19 @@ def test_two_members_on_one_tier_pay_different_carriage(client):
     plan_release(client)
 
     orders = client.main.db.all('SELECT * FROM "order" ORDER BY id')
-    assert [o["shipping_cents"] for o in orders] == [2600, 3500]   # $46 and $55, less $20
+    assert [o["shipping_cents"] for o in orders] == [0, 0]
+    assert [o["total_cents"] for o in orders] == [31000, 31000]
+
+
+def test_the_rate_sheet_is_still_there_for_the_winery_to_cost_with(client):
+    """Billing stopped; paying did not.
+
+    shipping.py was kept whole on purpose — the despatch screens cost a
+    release from it, and that is how anybody will find out whether the $25,
+    $35 and $50 folded into the prices actually cover the freight.
+    """
+    from app.shipping import billed
+    assert billed("New York", 12, 0) > billed("California", 12, 0) > 0
 
 
 # ── the webhook ──────────────────────────────────────────────────────────
@@ -1240,17 +1241,23 @@ def test_the_notice_is_recorded_against_the_order(client):
     assert "release_notice_sent" in [e["action"] for e in events]
 
 
-def test_a_three_bottle_case_pays_its_own_carriage_in_the_notice(client):
-    """The Tasting Case carries no shipping credit, so the line is money."""
+def test_the_notice_quotes_one_figure_and_no_carriage(client):
+    """What the member is told before the money moves.
+
+    This used to assert the opposite — that the notice named a carriage
+    figure and never said "included" — because the Tasting Case billed
+    freight of its own. It does not any more, and a notice that still
+    quoted a shipping line would be telling a member about a charge that
+    is not on their card.
+    """
     pay(client, approve(client, apply_(client)), "tasting-case")
     release_id = plan_release(client)
     client.post(f"/admin/releases/{release_id}/notify", auth=ADMIN,
                 follow_redirects=False)
     order = client.main.db.one('SELECT * FROM "order" ORDER BY id DESC')
-    assert order["shipping_cents"] > 0, "nothing is credited on three bottles"
+    assert order["shipping_cents"] == 0
     body = notices(client)[0]
-    assert f"{order['shipping_cents'] / 100:,.2f}" in body
-    assert "included" not in body
+    assert "145.00" in body, "the one figure the member is about to pay"
 
 
 # ── the two silences ─────────────────────────────────────────────────────

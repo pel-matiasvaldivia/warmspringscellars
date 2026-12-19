@@ -382,8 +382,9 @@ def test_the_plan_costs_the_release_against_crowns_rate_sheet(client):
     # $46 to California plus $55 to New York, and $7 of ice in each
     assert "$101.00" in page.text
     assert "$115.00" in page.text
-    # carriage against $550 of revenue
-    assert "18.4%" in page.text
+    # carriage against $620 of revenue — the share the winery now carries
+    # itself, because the member's bill no longer moves with the distance
+    assert "16.3%" in page.text
 
 
 def test_a_member_the_rate_sheet_cannot_price_is_named_on_the_plan(client):
@@ -498,7 +499,10 @@ def test_the_desk_can_overrule_the_calendar(client):
 
 
 def test_turning_ice_packs_off_changes_only_what_the_winery_pays(client):
-    """The member's bill is the carriage less their tier's credit, ice or no ice."""
+    """The member's bill does not move. It never did for the ice, and since
+    December 2026 it does not move for the carriage either: the price in
+    the catalogue is the whole price, so this switch changes the winery's
+    cost on the despatch screen and nothing a member is charged."""
     cab = wine(client, "EST-CAB-21", "2021 Estate Cabernet")
     received(client, cab, 12)
     join(client, "ada@example.com")
@@ -510,7 +514,7 @@ def test_turning_ice_packs_off_changes_only_what_the_winery_pays(client):
     client.post(f"/admin/releases/{release_id}/ice", data={"on": "0"},
                 auth=ADMIN, follow_redirects=False)
     after = client.main.db.one('SELECT * FROM "order" ORDER BY id DESC')
-    assert after["shipping_cents"] == with_ice["shipping_cents"] == 2600
+    assert after["shipping_cents"] == with_ice["shipping_cents"] == 0
     assert after["total_cents"] == with_ice["total_cents"]
 
 

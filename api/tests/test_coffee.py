@@ -251,7 +251,11 @@ def test_the_offer_page_says_pounds_and_bills_carriage(client):
     assert "Pounds" in page
     assert "a month &middot; plus shipping" in page or \
            "a month · plus shipping" in page
-    assert "shipping included" not in page.lower()
+    # Scoped to the coffee line. The wine tiers on the same page say
+    # "Shipping included" since December 2026, when carriage went inside
+    # their price — which is true of them and not of coffee.
+    assert "a month · shipping included" not in page
+    assert "a month &middot; shipping included" not in page
     assert "there is wine to send" not in page, \
         "the sentence about why we charge late has to cover both"
 

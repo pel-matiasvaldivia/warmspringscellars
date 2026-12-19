@@ -25,7 +25,10 @@ from .config import SHIPPABLE_STATES, US_STATES, Settings
 from .db import Database, log, next_in_sequence, now
 from .payments import CardSaved, DirectSale, PaymentProvider, as_metadata
 from .shipping import ICE_PACK_MONTHS
-from .shipping import billed as carriage_billed
+# Nothing here bills carriage since December 2026: the catalogue price is the
+# whole price. shipping.py is still the winery's rate sheet and is still what
+# the despatch screens cost a release from — it is this file that stopped
+# charging, not the winery that stopped paying.
 from .stock import Line, Member, Plan, Wine
 from .stock import plan_release as compute_plan
 
@@ -876,11 +879,19 @@ class Flow:
         subtotal = tier.price_cents
         member = _require(con, "membership", membership_id)
         if tier.is_wine:
-            # Carriage is priced per destination and then the tier's credit
-            # comes off it, so two members on the same tier pay different
-            # shipping and the winery gives away the same amount to each.
-            shipping = carriage_billed(
-                member["ship_state"] or "", tier.bottles, tier.shipping_credit_cents)
+            # NOTHING. The price in the catalogue is the whole price as of
+            # December 2026 — Cecilia folded carriage into it when the Stripe
+            # buttons had to quote one number — so adding the carrier's rate
+            # here would charge a member for shipping they have already paid
+            # for, on every release, for as long as they stay.
+            #
+            # That is the danger this branch exists to hold off, and it is
+            # why the line was not simply deleted: shipping.py still has the
+            # rate sheet, the despatch screens still cost a release from it,
+            # and the credit field is still in the catalogue. The machinery
+            # to bill carriage is intact and only this one call is gone. A
+            # tier that charges separately again puts it back.
+            shipping = 0
         else:
             # KNOWN GAP, not a decision. Coffee carriage IS billed as of
             # December 2026 and the public pages say "plus shipping", but no
