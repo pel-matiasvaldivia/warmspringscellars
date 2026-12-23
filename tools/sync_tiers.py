@@ -78,8 +78,14 @@ def buy_button(tier: dict, stripe: dict) -> str | None:
     key = stripe.get("publishable_key")
     if not key:
         raise SystemExit("tiers.json names Buy Buttons but no publishable_key")
+    # client-reference-id is the only thing that tells the webhook WHICH box
+    # was bought. Wine has no blend to derive it from, so without it every
+    # wine sale was recorded as "not identified" and somebody had to open
+    # Stripe to find out what to pack. The coffee page builds its own
+    # reference, tier and blend together, once the visitor has chosen.
     return (f'<stripe-buy-button buy-button-id="{button}" '
-            f'publishable-key="{key}"></stripe-buy-button>')
+            f'publishable-key="{key}" '
+            f'client-reference-id="{tier["key"]}"></stripe-buy-button>')
 
 
 def card(tier: dict, stripe: dict) -> str:

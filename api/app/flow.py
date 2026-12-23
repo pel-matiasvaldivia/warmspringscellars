@@ -624,8 +624,10 @@ class Flow:
                 break
 
         cat = catalogue()
-        if not blend and event.reference:
+        ref_tier, ref_blend = ("", "")
+        if event.reference:
             ref_tier, ref_blend = parse_reference(event.reference)
+        if not blend and ref_blend:
             # Only if it names a box this catalogue actually sells. A
             # reference somebody typed, or one left over from blends that
             # have since changed, must not become an instruction to the desk.
@@ -634,6 +636,26 @@ class Flow:
                 blend = ref_blend
 
         tier = cat.tier_for_value(blend)
+        if tier is None and ref_tier:
+            # A wine button names its tier and nothing else: there is no
+            # blend to derive it from, so without this every wine sale lands
+            # as "not identified" and the desk has to go to Stripe to find
+            # out what somebody bought.
+            #
+            # Looked up rather than believed, and then checked against what
+            # was actually paid. The reference sits in the markup of a public
+            # page, so anybody can edit it in their browser before clicking:
+            # pay $51 for coffee with `full-case` in its place and the desk
+            # would be told to send twelve bottles of wine. Stripe charges
+            # what the BUTTON says, never what the reference says, so the
+            # money is the honest half of the pair — a claim that costs more
+            # than the payment is a claim the payment does not support.
+            #
+            # Greater-or-equal rather than equal: sales tax and anything else
+            # Stripe adds at checkout land on top of the catalogue price.
+            claimed = cat.get(ref_tier)
+            if claimed and event.amount_cents >= claimed.price_cents:
+                tier = claimed
 
         with self.db.transaction() as con:
             seen = con.execute(
