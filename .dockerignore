@@ -20,8 +20,17 @@ images/WarmSpringsCellar*_*.png
 images/logo-warm-springs-cellar*.jpg
 images/logo-warm-springs-cellar*.png
 images/signature-*.png
-images/logo-email*.png
 email-signatures/
+
+# images/logo-email*.png is NOT excluded, although no page asks for it. The
+# email signatures point a remote <img> at
+# https://warmspringscellar.com/images/logo-email.png, which is the only way
+# an organisation-wide signature can carry a logo: a transport rule cannot
+# attach one. Excluded here, as it was until December 2026, that URL answers
+# 404 and every signature sent through the rule arrives with a broken image
+# where the winery's mark should be. Nothing in the build said so, because a
+# file left out of an image fails silently at the far end, in somebody else's
+# inbox. api/tests/test_signatures.py now fails instead.
 mail-templates/
 images/labels/
 images/renders/
