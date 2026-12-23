@@ -359,3 +359,75 @@ def test_the_references_are_shaped_the_way_stripe_accepts():
     page = (REPO / "pages" / "coffee" / "index.html").read_text()
     for ref in re.findall(r'data-ref="([^"]+)"', page):
         assert re.fullmatch(r"[A-Za-z0-9_-]{1,200}", ref), ref
+
+
+# ── Wine, which has no blend to be identified by ──────────────────────────
+#
+# A coffee sale says which blends it wants, and the size falls out of the
+# answer. Wine says nothing: the winery picks what goes in the box, which is
+# what the terms promise. So until the buttons carried a client-reference-id,
+# `tier = cat.tier_for_value(blend)` was the only thing deciding what had
+# been bought, and for wine that is always None.
+#
+# This was not theoretical. A real purchase on 21 December 2026 — Healdsburg,
+# $156.56, which is the tasting case with California sales tax on top — was
+# recorded with tier_key NULL and showed on the desk as "not identified".
+# Somebody had to open Stripe to find out what to pack.
+
+
+def test_a_wine_sale_says_which_box_it_was(client):
+    """The whole point: the desk should not have to open Stripe."""
+    cat = catalogue()
+    tier = cat.get("tasting-case")
+    deliver(client, fields={}, reference=tier.key,
+            amount_cents=tier.price_cents)
+    row = sales(client)[0]
+    assert row["tier_key"] == "tasting-case"
+    assert row["blend_value"] is None, "wine has no blend, and inventing one lies"
+
+
+def test_tax_on_top_does_not_stop_the_box_being_identified(client):
+    """Stripe adds sales tax at checkout, so the payment is bigger than the
+    catalogue price. The real sale that prompted this paid $156.56 against a
+    $145 tier."""
+    deliver(client, fields={}, reference="tasting-case", amount_cents=15656)
+    assert sales(client)[0]["tier_key"] == "tasting-case"
+
+
+def test_a_reference_claiming_more_than_was_paid_is_refused(client):
+    """The reference sits in the markup of a public page and can be edited in
+    the browser before the click. Stripe charges what the BUTTON says, so the
+    money is the honest half: a claim the payment cannot cover is dropped."""
+    cat = catalogue()
+    full = cat.get("full-case")
+    deliver(client, fields={}, reference=full.key,
+            amount_cents=cat.get("coffee-two-pound").price_cents)
+    row = sales(client)[0]
+    assert row["tier_key"] is None, (
+        "paying for coffee must not get a case of wine onto the packing list"
+    )
+    assert row["email"] == "ada@example.com", "and the sale is still recorded"
+
+
+def test_a_blend_still_decides_the_size_over_the_reference(client):
+    """The dropdown is the customer's own answer and stays the stronger one."""
+    cat = catalogue()
+    two = cat.get("coffee-two-pound")
+    deliver(client, fields={"whichblends": TWO_POUND_BOX},
+            reference="full-case", amount_cents=60000)
+    assert sales(client)[0]["tier_key"] == two.key
+
+
+def test_every_wine_button_on_the_page_names_a_tier_we_sell(client):
+    """The page and the catalogue are one list, or the reference is decoration."""
+    import re
+    page = (REPO / "index.html").read_text()
+    cat = catalogue()
+    refs = re.findall(
+        r'<stripe-buy-button[^>]*client-reference-id="([^"]+)"', page)
+    wine = [t for t in cat.of_kind("wine") if t.key in refs]
+    assert refs, "no wine button carries a client-reference-id"
+    for ref in refs:
+        assert re.fullmatch(r"[A-Za-z0-9_-]{1,200}", ref), ref
+        assert cat.get(ref) is not None, f"{ref} is not a tier this club sells"
+    assert len(refs) == len(wine) == len(set(refs)), "one button, one tier"

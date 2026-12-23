@@ -151,13 +151,19 @@ def reference_for(tier_key: str, combination: tuple[Blend, ...]) -> str:
 def parse_reference(reference: str) -> tuple[str, str]:
     """A reference back into the tier and the blends. ("", "") if it is not one.
 
+    The blend half is empty for a wine button, which carries the tier key on
+    its own: "tasting-case". Wine has no blend to choose — the winery picks
+    what goes in the box — but the sale still has to say WHICH box, and
+    without that the desk gets a payment it cannot identify. Both halves are
+    looked up against the catalogue by the caller; neither is believed.
+
     Deliberately total rather than raising: this parses a string that came
     from the open internet, through a payment, and a webhook that threw on a
     reference somebody had tampered with would be a webhook that stopped
     recording real sales.
     """
     tier_key, _, value = reference.partition("_")
-    if not tier_key or not value:
+    if not tier_key:
         return "", ""
     return tier_key, value
 
