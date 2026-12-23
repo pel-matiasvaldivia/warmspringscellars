@@ -1134,6 +1134,98 @@ One volume in the list and `warmspringscellars_club-data` mounted is right.
 Two volumes means a second one was created at some point and something has to
 be reconciled before the service keeps writing.
 
+### 10.2 Backups, and why the agent must not read the database
+
+**Never point a backup agent at the Docker volume.** The database runs in WAL
+mode: at any moment part of the truth is in `club.sqlite3-wal` and has not
+reached `club.sqlite3` yet. Kopia, restic, rsync and volume snapshots all copy
+the files seconds apart, and can store a set that does not go together.
+
+This fails quietly, which is the point. Measured on a live database with a
+writer connection open, as uvicorn holds it:
+
+| | rows | `PRAGMA integrity_check` |
+|---|---|---|
+| the live database | 2000 | — |
+| a plain file copy of `club.sqlite3` | **1975** | **`ok`** |
+| `VACUUM INTO` | 2000 | `ok` |
+
+The copy lost the last twenty-five writes and still called itself healthy.
+Nothing reports an error at backup time or at restore time. You find out when
+you are already restoring, which is the worst moment to find out.
+
+So the agent reads a **dump**, never the live file. `tools/snapshot_db.sh`
+produces one with `VACUUM INTO` — consistent, compacted, no WAL of its own —
+reads it back, checks its integrity, and puts it in a directory that holds
+nothing else. Install it and point Kopia at that directory:
+
+```bash
+install -m 755 tools/snapshot_db.sh /opt/warmspringscellars/snapshot_db.sh
+/opt/warmspringscellars/snapshot_db.sh          # try it once by hand first
+
+kopia policy set /var/backups/warmspringscellar \
+  --before-snapshot-action /opt/warmspringscellars/snapshot_db.sh
+kopia snapshot create /var/backups/warmspringscellar
+```
+
+The script exits non-zero if the service is down or the dump does not verify,
+which aborts the snapshot. That is deliberate: a snapshot that silently keeps
+yesterday's dump is a backup you believe in and do not have.
+
+It also copies `.env` beside the dump, because nothing else backs it up and
+`SECRET_KEY` cannot be regenerated — change it and every invitation already
+sitting in somebody's inbox stops opening, with no way to reissue them. Keep
+that only in an encrypted repository; Kopia's are. `INCLUDE_ENV=no` leaves it
+out.
+
+**Check restores, not backups.** Once a quarter, somewhere that is not
+production:
+
+```bash
+kopia restore <snapshot-id> /tmp/restore-test
+python3 -c "import sqlite3; d=sqlite3.connect('/tmp/restore-test/club.sqlite3');\
+ print(d.execute('select count(*) from membership').fetchone())"
+```
+
+### 10.3 A replica is not a backup
+
+Replicating to a second VPS is worth doing, and it does not replace the
+snapshots. Replication copies whatever it is given, including a deletion, a
+bad migration and a corrupt page — usually within minutes, and over the only
+other copy. Kopia's versioned history is what survives a mistake; the replica
+is what survives a dead machine. Keep both, and keep the retention long
+enough to notice: `kopia policy set --keep-daily 30 --keep-monthly 12`.
+
+**The standby must not serve while the primary serves.** Two live stacks
+answering for `warmspringscellar.com` means two databases taking applications
+and Stripe webhooks, diverging from the moment the second one answers, and
+every row written to the loser has to be merged back by hand afterwards.
+Failing over is three steps in this order:
+
+1. Stop the stack on the primary, or confirm the machine is down.
+2. Restore the dump into the standby's volume and start it there.
+3. Move the tunnel: repoint the hostname at the standby's tunnel UUID
+   (`cloudflared tunnel route dns --overwrite-dns <uuid> warmspringscellar.com`)
+   with the ingress rule pointing at `http://localhost:8086`.
+
+Restoring the dump means replacing the database file with the stack **down**,
+not copying it over a running one:
+
+```bash
+docker compose down
+docker run --rm -v warmspringscellars_club-data:/var -v /var/backups/warmspringscellar:/in \
+  alpine sh -c 'rm -f /var/club.sqlite3-wal /var/club.sqlite3-shm; \
+                cp /in/club.sqlite3 /var/club.sqlite3; chown 10001:10001 /var/club.sqlite3'
+docker compose up -d
+```
+
+The two stale `-wal`/`-shm` files have to go. Left behind, SQLite reads them
+against a database they no longer belong to.
+
+And the standby needs the same `.env` as the primary — above all the same
+`SECRET_KEY`. A standby with its own key comes up looking healthy and refuses
+every invitation link in circulation.
+
 ---
 
 ## 11. Before taking real money
