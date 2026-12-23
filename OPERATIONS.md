@@ -1104,6 +1104,36 @@ signed links that will not open.
 `.env` never goes into the repository. `.env.example` is the template, and the
 template is the only part that is versioned.
 
+### 10.1 Moving the deployment folder
+
+The database lives in a Docker volume called `warmspringscellars_club-data`.
+That name is the project name with `_club-data` after it, and Compose takes
+the project name from `name:` at the top of `docker-compose.yml` — **keep
+that line**. Without it Compose falls back to the name of the directory the
+compose file sits in, and then moving or renaming the folder points the club
+at a different volume.
+
+This is not hypothetical. On 19 December 2026 the folder was moved and came
+to rest as `warmspringscellar`, singular — the spelling of the domain, one
+letter off the repository. Compose made `warmspringscellar_club-data`, empty,
+ran the migrations into it, and everything came up green with nobody in it.
+No error, no warning. The real database sat untouched in the other volume for
+three days while new rows went into the new one, and the history had to be
+merged back together by hand afterwards.
+
+After any move, before trusting the site, check which volume is actually
+mounted:
+
+```bash
+docker volume ls | grep club
+docker inspect warmspringscellars-api \
+  -f '{{range .Mounts}}{{.Name}} -> {{.Destination}}{{end}}'
+```
+
+One volume in the list and `warmspringscellars_club-data` mounted is right.
+Two volumes means a second one was created at some point and something has to
+be reconciled before the service keeps writing.
+
 ---
 
 ## 11. Before taking real money

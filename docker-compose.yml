@@ -1,3 +1,16 @@
+# The project name, and with it the name of the data volume
+# (`warmspringscellars_club-data`). Pinned here on purpose: left unset,
+# Compose takes it from whatever the containing DIRECTORY happens to be
+# called, so moving or renaming the deployment folder silently creates a
+# SECOND, EMPTY volume and the club starts over with no members, no offers
+# and no QuickBooks tokens — while the real database sits untouched in the
+# old volume. That happened on 19 December 2026, when the folder was moved
+# and `warmspringscellar` (singular) was created beside the real
+# `warmspringscellars` (plural). The two names differ by one letter and
+# nothing warns you. Do not remove this line, and do not change it without
+# also renaming the volume.
+name: warmspringscellars
+
 services:
   web:
     image: ghcr.io/pel-matiasvaldivia/warmspringscellars:${TAG:-latest}
